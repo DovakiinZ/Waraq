@@ -1,8 +1,9 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { LessonBlock, LessonSection } from '@/types/database';
 import { cn } from '@/lib/utils';
-import { Lightbulb, AlertTriangle, FileText, CheckCircle, Video as VideoIcon, Download, ExternalLink } from 'lucide-react';
+import { Lightbulb, AlertTriangle, FileText, Download, ExternalLink, Image as ImageIcon, PlayCircle, WifiOff } from 'lucide-react';
+import { useLowData } from '@/hooks/useLowData';
 
 // Helper to extract YouTube ID
 const getYoutubeId = (url: string) => {
@@ -207,32 +208,45 @@ function BlockDisplay({ block }: { block: LessonBlock }) {
                         {(block.title_ar || block.title_en) && (
                             <h3 className="text-sm font-semibold">{t(block.title_ar || '', block.title_en || '')}</h3>
                         )}
-                        <div className="aspect-video bg-black rounded-lg overflow-hidden">
-                            <iframe
-                                width="100%" height="100%"
-                                src={`https://www.youtube.com/embed/${localYoutubeId}`}
-                                title="Video player" frameBorder="0"
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                allowFullScreen className="w-full h-full"
-                            />
-                        </div>
+                        <MediaGate kind="video">
+                            <div className="aspect-video bg-black rounded-lg overflow-hidden">
+                                <iframe
+                                    width="100%" height="100%"
+                                    src={`https://www.youtube.com/embed/${localYoutubeId}`}
+                                    title="Video player" frameBorder="0"
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                    allowFullScreen className="w-full h-full"
+                                />
+                            </div>
+                        </MediaGate>
                     </div>
                 );
             }
             // Not a YouTube link, so it is an uploaded clip (or any direct
             // media URL) — play it inline rather than printing the raw URL.
-            if (!block.url) return null;
+            if (!block.url) {
+                // A lesson saved for offline keeps the video block but not its
+                // URL (see lib/offlineLessons.ts), so say why nothing plays.
+                return (
+                    <div className="flex items-center gap-3 rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
+                        <WifiOff className="w-5 h-5 shrink-0" />
+                        {t('الفيديو غير محفوظ. يحتاج إلى اتصال بالإنترنت.', 'The video is not saved. It needs an internet connection.')}
+                    </div>
+                );
+            }
             return (
                 <div className="space-y-2">
                     {(block.title_ar || block.title_en) && (
                         <h3 className="text-sm font-semibold">{t(block.title_ar || '', block.title_en || '')}</h3>
                     )}
-                    <video
-                        src={block.url}
-                        controls
-                        preload="metadata"
-                        className="w-full max-h-[70vh] rounded-lg bg-black"
-                    />
+                    <MediaGate kind="video">
+                        <video
+                            src={block.url}
+                            controls
+                            preload="metadata"
+                            className="w-full max-h-[70vh] rounded-lg bg-black"
+                        />
+                    </MediaGate>
                 </div>
             );
         }
@@ -245,12 +259,15 @@ function BlockDisplay({ block }: { block: LessonBlock }) {
             const caption = t(block.title_ar || '', block.title_en || '');
             return (
                 <figure className="my-4">
-                    <img
-                        src={block.url}
-                        alt={caption}
-                        loading="lazy"
-                        className="max-w-full h-auto mx-auto rounded-lg shadow-sm"
-                    />
+                    <MediaGate kind="image">
+                        <img
+                            src={block.url}
+                            alt={caption}
+                            loading="lazy"
+                            decoding="async"
+                            className="max-w-full h-auto mx-auto rounded-lg shadow-sm"
+                        />
+                    </MediaGate>
                     {caption && (
                         <figcaption className="mt-2 text-center text-xs text-muted-foreground">
                             {caption}
@@ -300,6 +317,31 @@ function BlockDisplay({ block }: { block: LessonBlock }) {
         default:
             return null;
     }
+}
+
+/**
+ * Low-data mode: a picture or video is replaced by a tap-to-load placeholder,
+ * so opening a lesson downloads text only. Outside low-data mode it renders
+ * its children unchanged. Once revealed it stays revealed for this view.
+ */
+export function MediaGate({ kind, children }: { kind: 'image' | 'video'; children: React.ReactNode }) {
+    const { t } = useLanguage();
+    const { lowData } = useLowData();
+    const [revealed, setRevealed] = useState(false);
+    if (!lowData || revealed) return <>{children}</>;
+    const Icon = kind === 'image' ? ImageIcon : PlayCircle;
+    return (
+        <button
+            type="button"
+            onClick={() => setRevealed(true)}
+            className="flex w-full items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-secondary/20 px-4 py-8 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/40 hover:text-foreground"
+        >
+            <Icon className="w-5 h-5 shrink-0" />
+            {kind === 'image'
+                ? t('اضغط لتحميل الصورة', 'Tap to load the picture')
+                : t('اضغط لتحميل الفيديو', 'Tap to load the video')}
+        </button>
+    );
 }
 
 /**

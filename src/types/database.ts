@@ -87,6 +87,11 @@ export interface Subject {
     is_paid?: boolean;
     price_amount?: number | null;
     price_currency?: string | null;
+    // Curriculum tags (migration 119). Absent until it is applied.
+    grade?: number | null;
+    subject_key?: string | null;
+    textbook_units_ar?: string | null;
+    textbook_units_en?: string | null;
     // Homepage fields
     show_on_home?: boolean;
     home_order?: number;

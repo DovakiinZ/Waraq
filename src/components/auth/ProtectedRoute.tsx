@@ -1,9 +1,10 @@
-import { Navigate, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { roleBasePath } from '@/config/nav';
 import type { UserRole } from '@/types/database';
 import { Loader2, AlertCircle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useOnline } from '@/hooks/useOnline';
 
 interface ProtectedRouteProps {
     children: React.ReactNode;
@@ -18,6 +19,7 @@ export function ProtectedRoute({
 }: ProtectedRouteProps) {
     const { isAuthenticated, isLoading, profileLoading, isBootstrapped, role, error, retryProfileFetch } = useAuth();
     const location = useLocation();
+    const online = useOnline();
 
     // Wait for both session resolution AND profile fetch to complete.
     // This prevents a flash of wrong layout (or wrong redirect) before role is known.
@@ -35,6 +37,25 @@ export function ProtectedRoute({
     }
 
     // Profile loading with error (show retry)
+    if (error && !role && !online) {
+        // No connection, so the profile could not load. Say that in plain words
+        // and point at the lessons that still work, not a raw fetch error.
+        return (
+            <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4" dir="rtl">
+                <div className="border border-border rounded-lg p-6 max-w-md w-full text-center">
+                    <h2 className="text-lg font-semibold text-foreground mb-2">لا يوجد اتصال بالإنترنت</h2>
+                    <p className="text-sm text-muted-foreground mb-4">
+                        هذه الصفحة تحتاج إلى اتصال. دروسك المحفوظة تفتح بلا إنترنت.
+                        <span className="block" dir="ltr">You are offline. Your saved lessons still open.</span>
+                    </p>
+                    <Button asChild className="w-full">
+                        <Link to="/offline">دروسي المحفوظة · Saved lessons</Link>
+                    </Button>
+                </div>
+            </div>
+        );
+    }
+
     if (error && !role) {
         return (
             <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4">

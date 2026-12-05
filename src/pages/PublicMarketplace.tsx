@@ -11,6 +11,9 @@
  */
 
 import { useState, useMemo } from 'react';
+import { CURRICULUM_COLUMNS, NO_CURRICULUM_FILTER, matchesCurriculum, type CurriculumFilterState } from '@/lib/curriculum';
+import { useCurriculumColumns } from '@/hooks/useCurriculumColumns';
+import { CurriculumBadges, CurriculumFilter } from '@/components/shared/Curriculum';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
@@ -35,6 +38,8 @@ export default function PublicMarketplace() {
     const { isAuthenticated, role } = useAuth();
     const [searchQuery, setSearchQuery] = useState('');
     const [stageFilter, setStageFilter] = useState<string>('all');
+    const [curriculumFilter, setCurriculumFilter] = useState<CurriculumFilterState>(NO_CURRICULUM_FILTER);
+    const hasCurriculum = useCurriculumColumns();
     const [selectedCategories, setSelectedCategories] = useState<Set<string>>(new Set());
     const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
     const [categoriesExpanded, setCategoriesExpanded] = useState(true);
@@ -51,11 +56,11 @@ export default function PublicMarketplace() {
 
     // ── Data ─────────────────────────────────────
     const { data: subjects = [], isLoading } = useQuery({
-        queryKey: ['public-marketplace'],
+        queryKey: ['public-marketplace', hasCurriculum],
         queryFn: async () => {
             const { data: subjectsData, error } = await supabase
                 .from('subjects')
-                .select('id, title_ar, title_en, description_ar, description_en, stage_id, teacher_id, cover_image_url, is_paid, price_amount, price_currency, sort_order, is_active, stage:stages(id, title_ar, title_en, slug)')
+                .select(`id, title_ar, title_en, description_ar, description_en, stage_id, teacher_id, cover_image_url, is_paid, price_amount, price_currency, sort_order, is_active, ${hasCurriculum ? CURRICULUM_COLUMNS + ', ' : ''}stage:stages(id, title_ar, title_en, slug)`)
                 .eq('is_active', true)
                 .order('sort_order', { ascending: true });
             if (error) throw error;
@@ -142,13 +147,14 @@ export default function PublicMarketplace() {
     const filtered = useMemo(() => {
         let list = [...subjects];
         if (stageFilter !== 'all') list = list.filter((s: any) => s.stage?.id === stageFilter);
+        list = list.filter((s: any) => matchesCurriculum(s, curriculumFilter));
         if (selectedCategories.size > 0) list = list.filter((s: any) => s.teacher && selectedCategories.has(s.teacher.id));
         if (searchQuery.trim()) {
             const q = searchQuery.trim().toLowerCase();
             list = list.filter((s: any) => s.title_ar?.toLowerCase().includes(q) || s.title_en?.toLowerCase().includes(q) || s.teacher?.full_name?.toLowerCase().includes(q));
         }
         return list;
-    }, [subjects, stageFilter, selectedCategories, searchQuery]);
+    }, [subjects, stageFilter, curriculumFilter, selectedCategories, searchQuery]);
 
     const toggleCategory = (id: string) => {
         setSelectedCategories(prev => {
@@ -166,7 +172,8 @@ export default function PublicMarketplace() {
         return m > 0 ? `${h}${t('س', 'h')} ${m.toString().padStart(2, '0')}${t('د', 'm')}` : `${h}${t('س', 'h')}`;
     };
 
-    const hasActiveFilters = stageFilter !== 'all' || selectedCategories.size > 0 || !!searchQuery;
+    const hasActiveFilters = stageFilter !== 'all' || selectedCategories.size > 0 || !!searchQuery
+        || curriculumFilter.grade !== 'all' || curriculumFilter.subjectKey !== 'all';
 
     // Square arcade checkbox. Replaces the shadcn Checkbox, which is themed
     // off --primary (navy) and would not match.
@@ -424,6 +431,9 @@ export default function PublicMarketplace() {
                                 ))}
                             </div>
 
+                            {/* Grade + school subject (migration 119). Hidden until a course is tagged. */}
+                            <CurriculumFilter courses={subjects as any[]} value={curriculumFilter} onChange={setCurriculumFilter} className="mb-6" />
+
                             {/* Section header */}
                             <div className="mb-5 flex items-end justify-between gap-4">
                                 <h2 className="text-[22px] font-black tracking-tight" style={{ color: A.ink }}>
@@ -543,6 +553,7 @@ export default function PublicMarketplace() {
                                                             {t(subject.title_ar, subject.title_en || subject.title_ar)}
                                                         </h3>
                                                     </Link>
+                                                    <CurriculumBadges course={subject as any} className="mt-2" />
 
                                                     {subject.teacher && (
                                                         <Link

@@ -33,6 +33,8 @@ import {
 import { useCallback } from 'react';
 import { useCart } from '@/hooks/useCart';
 import { formatAmount, isFreeSubject } from '@/lib/price';
+import { CurriculumBadges } from '@/components/shared/Curriculum';
+import { ShareCourseButton } from '@/components/shared/ShareCourseButton';
 
 export default function CoursePreview() {
     const { subjectId } = useParams<{ subjectId: string }>();
@@ -247,6 +249,7 @@ export default function CoursePreview() {
                         <h1 className="text-2xl lg:text-3xl font-bold mb-3 leading-tight">
                             {t(course.title_ar, course.title_en || course.title_ar)}
                         </h1>
+                        <CurriculumBadges course={course as any} tone="onDark" className="mb-3" />
 
                         {/* Description */}
                         {(course.description_ar || course.description_en) && (
@@ -254,6 +257,13 @@ export default function CoursePreview() {
                                 {t(course.description_ar || '', course.description_en || course.description_ar || '')}
                             </p>
                         )}
+
+                        <ShareCourseButton
+                            courseId={course.id}
+                            title={t(course.title_ar, course.title_en || course.title_ar)}
+                            variant="secondary"
+                            className="mb-4"
+                        />
 
                         {/* Stats row */}
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-white/70">

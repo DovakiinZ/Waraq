@@ -20,6 +20,8 @@ import Subjects from "./pages/Subjects";
 import LessonPage from "./pages/LessonPage";
 import Plans from "./pages/Plans";
 import Download from "./pages/Download";
+import { OfflineLessons, OfflineLessonReader } from "./pages/OfflineLessons";
+import { OfflineBanner } from "./components/offline/OfflineBanner";
 import Guide from "./pages/Guide";
 import Account from "./pages/Account";
 import LandingPreview from "./pages/LandingPreview";
@@ -131,6 +133,7 @@ const App = () => (
               <TooltipProvider>
                 <Toaster />
                 <Sonner />
+                <OfflineBanner />
                 <Routes>
                   {/* Public routes */}
                   {/* Production landing: the arcade green+white design,
@@ -158,6 +161,10 @@ const App = () => (
                   <Route path="/lesson/:lessonId" element={<LessonPage />} />
                   <Route path="/plans" element={<Plans />} />
                   <Route path="/download" element={<Download />} />
+                  {/* Saved lessons. Deliberately not behind ProtectedRoute: a session
+                      cannot refresh offline, and these pages read only this device. */}
+                  <Route path="/offline" element={<OfflineLessons />} />
+                  <Route path="/offline/lesson/:id" element={<OfflineLessonReader />} />
                   <Route path="/guide" element={<Guide />} />
                   <Route path="/account" element={<Account />} />
                   <Route path="/t/:id" element={<TeacherProfilePublic />} />

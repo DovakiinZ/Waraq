@@ -1,4 +1,4 @@
-import { LayoutDashboard, BookOpen, MessageSquare, User, Users, GraduationCap, BookMarked, FileText, Settings, ClipboardList, Type, CreditCard, Mail, Building2, Ticket, Award, Megaphone, Star, ShoppingCart, Receipt, Store, UserPlus, type LucideIcon, HelpCircle } from 'lucide-react';
+import { LayoutDashboard, BookOpen, MessageSquare, User, Users, GraduationCap, BookMarked, FileText, Settings, ClipboardList, Type, CreditCard, Mail, Building2, Ticket, Award, Megaphone, Star, ShoppingCart, Receipt, Store, UserPlus, type LucideIcon, HelpCircle, Download } from 'lucide-react';
 
 export interface NavItem {
   path: string;
@@ -25,6 +25,7 @@ const studentNav: NavItem[] = [
   { path: '/student', icon: LayoutDashboard, label: { ar: 'لوحة التحكم', en: 'Dashboard' }, exact: true },
   { path: '/student/marketplace', icon: Store, label: { ar: 'المتجر', en: 'Marketplace' } },
   { path: '/student/subjects', icon: BookOpen, label: { ar: 'موادي', en: 'My Subjects' } },
+  { path: '/offline', icon: Download, label: { ar: 'دروسي المحفوظة', en: 'Saved lessons' } },
   { path: '/student/teachers', icon: Users, label: { ar: 'المعلمون', en: 'My Teachers' } },
   { path: '/student/certificates', icon: Award, label: { ar: 'شهاداتي', en: 'My Certificates' } },
   { path: '/student/messages', icon: MessageSquare, label: { ar: 'الرسائل', en: 'Messages' } },

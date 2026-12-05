@@ -1,6 +1,17 @@
 {
     "rewrites": [
         {
+            "source": "/course/:id",
+            "has": [
+                {
+                    "type": "header",
+                    "key": "user-agent",
+                    "value": ".*(WhatsApp|TelegramBot|facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot|Discordbot|SkypeUriPreview|vkShare|Pinterest|redditbot|Applebot|Viber|Snapchat).*"
+                }
+            ],
+            "destination": "/api/course-preview?id=:id"
+        },
+        {
             "source": "/((?!api/).*)",
             "destination": "/"
         }

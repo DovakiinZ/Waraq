@@ -12,7 +12,8 @@ import LessonNotes from '@/components/student/LessonNotes';
 import LessonComments from '@/components/student/LessonComments';
 import RatingWidget from '@/components/student/RatingWidget';
 import CourseContentSidebar from '@/components/student/CourseContentSidebar';
-import { LessonContentRenderer } from '@/components/shared/LessonContentRenderer';
+import { LessonContentRenderer, MediaGate } from '@/components/shared/LessonContentRenderer';
+import { SaveOfflineButton, LowDataToggle } from '@/components/offline/LessonDataControls';
 import LessonSummaryCard from '@/components/student/LessonSummaryCard';
 import { LessonLocked } from '@/components/shared/LessonLocked';
 import { isLessonContentWithheld } from '@/lib/lessonAccess';
@@ -233,7 +234,10 @@ export default function LessonPlayer() {
                 </div>
 
                 {/* Progress + Mark Complete */}
-                <div className="flex items-center gap-3 flex-shrink-0">
+                <div className="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
+                    <LowDataToggle />
+                    {/* Saving a lesson whose content RLS withheld would store an empty copy. */}
+                    <SaveOfflineButton lesson={lesson} disabled={isLessonContentWithheld(lesson, hasAccess)} />
                     {/* Progress indicator */}
                     {totalBlocks > 0 && !isCompleted && (
                         <div className="hidden sm:flex items-center gap-2">
@@ -276,6 +280,7 @@ export default function LessonPlayer() {
                 <div className="flex-1 flex flex-col overflow-y-auto bg-background">
                     {/* Video Container (Legacy or Hero Video) */}
                     {youtubeId && (
+                        <MediaGate kind="video">
                         <div className="w-full bg-black aspect-video lg:max-h-[70vh] flex items-center justify-center shrink-0">
                             <iframe
                                 width="100%"
@@ -288,6 +293,7 @@ export default function LessonPlayer() {
                                 className="w-full h-full"
                             ></iframe>
                         </div>
+                        </MediaGate>
                     )}
 
                     {/* Tabs */}

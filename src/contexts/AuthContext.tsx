@@ -3,6 +3,7 @@ import { User, Session, AuthError } from '@supabase/supabase-js';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { clearQueryCache, clearRoleLocalStorage } from '@/lib/queryConfig';
+import { clearOfflineLessons } from '@/lib/offlineLessons';
 import { roleBasePath } from '@/config/nav';
 import type { Profile, UserRole } from '@/types/database';
 
@@ -362,6 +363,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         devLog('Sign out');
         // Clear all cached query data and role-specific storage first
         clearQueryCache();
+        // Saved-for-offline lessons belong to this account; do not leave them
+        // readable for the next person on this browser.
+        await clearOfflineLessons();
         await supabase.auth.signOut();
         setUser(null);
         setProfile(null);

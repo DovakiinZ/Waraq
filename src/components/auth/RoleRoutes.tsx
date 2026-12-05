@@ -45,6 +45,12 @@ function ProtectedRouteInner({
         return <Navigate to={redirectTo} state={{ from: location }} replace />;
     }
 
+    // No connection: the profile cannot load, so go to the lessons saved on
+    // this device instead of showing a raw fetch error.
+    if (error && !role && !navigator.onLine) {
+        return <Navigate to="/offline" replace />;
+    }
+
     // Profile load error
     if (error && !role) {
         return (

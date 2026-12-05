@@ -5,6 +5,9 @@
  */
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
+import { CURRICULUM_COLUMNS, NO_CURRICULUM_FILTER, matchesCurriculum, type CurriculumFilterState } from '@/lib/curriculum';
+import { useCurriculumColumns } from '@/hooks/useCurriculumColumns';
+import { CurriculumBadges, CurriculumFilter } from '@/components/shared/Curriculum';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
@@ -61,6 +64,8 @@ export default function StudentMarketplace() {
     const [activeTab, setActiveTab] = useState<Tab>(searchParams.get('tab') === 'orders' ? 'orders' : 'browse');
     const [searchQuery, setSearchQuery] = useState('');
     const [stageFilter, setStageFilter] = useState<string>('all');
+    const [curriculumFilter, setCurriculumFilter] = useState<CurriculumFilterState>(NO_CURRICULUM_FILTER);
+    const hasCurriculum = useCurriculumColumns();
 
     // Dismissal is per-device local state, not a profile column. Reappearing once
     // on a second device costs less than a migration.
@@ -104,7 +109,7 @@ export default function StudentMarketplace() {
 
     // ── Data: Marketplace subjects ───────────────
     const { data: subjects = [], isLoading: subjectsLoading } = useQuery({
-        queryKey: ['marketplace', 'subjects', profile?.student_stage],
+        queryKey: ['marketplace', 'subjects', profile?.student_stage, hasCurriculum],
         queryFn: async () => {
             let stageId: string | null = null;
             if (profile?.student_stage) {
@@ -112,13 +117,15 @@ export default function StudentMarketplace() {
                 stageId = stageRow?.id || null;
             }
 
-            let query = supabase.from('subjects').select('id, title_ar, title_en, description_ar, description_en, stage_id, teacher_id, cover_image_url, is_paid, price_amount, price_currency, sort_order, is_active, stage:stages(id, title_ar, title_en, slug)').eq('is_active', true);
+            // Cast: the select string is built at runtime (curriculum columns exist
+            // only after migration 119), which supabase-js cannot type.
+            let query = (supabase.from('subjects') as any).select(`id, title_ar, title_en, description_ar, description_en, stage_id, teacher_id, cover_image_url, is_paid, price_amount, price_currency, sort_order, is_active, ${hasCurriculum ? CURRICULUM_COLUMNS + ', ' : ''}stage:stages(id, title_ar, title_en, slug)`).eq('is_active', true);
             if (stageId) query = query.eq('stage_id', stageId);
 
             const { data: subjectsData, error } = await query.order('sort_order', { ascending: true });
             if (error) throw error;
 
-            const teacherIds = [...new Set((subjectsData || []).map(s => s.teacher_id).filter(Boolean))];
+            const teacherIds = [...new Set((subjectsData || []).map((s: any) => s.teacher_id).filter(Boolean))] as string[];
             const teacherMap = new Map();
             if (teacherIds.length > 0) {
                 const { data: teachers } = await supabase.from('profiles').select('id, full_name, avatar_url').in('id', teacherIds);
@@ -210,6 +217,7 @@ export default function StudentMarketplace() {
         if (stageFilter !== 'all') {
             list = list.filter((s: any) => s.stage?.id === stageFilter);
         }
+        list = list.filter((s: any) => matchesCurriculum(s, curriculumFilter));
         if (searchQuery.trim()) {
             const q = searchQuery.trim().toLowerCase();
             list = list.filter((s: any) =>
@@ -219,7 +227,7 @@ export default function StudentMarketplace() {
             );
         }
         return list;
-    }, [subjects, myAccessibleSubjects, orderedSubjectIds, searchQuery, stageFilter]);
+    }, [subjects, myAccessibleSubjects, orderedSubjectIds, searchQuery, stageFilter, curriculumFilter]);
 
     // ── Cart total ───────────────────────────────
     const cartTotal = useMemo(() => subjects.filter((s: any) => cart.includes(s.id)).reduce((sum: number, s: any) => sum + (s.price_amount || 0), 0), [subjects, cart]);
@@ -316,6 +324,9 @@ export default function StudentMarketplace() {
                                 ))}
                             </div>
                         )}
+
+                        {/* Grade + school subject (migration 119). Hidden until a course is tagged. */}
+                        <CurriculumFilter courses={subjects as any[]} value={curriculumFilter} onChange={setCurriculumFilter} />
                     </div>
 
                     {/* Results count */}
@@ -383,6 +394,7 @@ export default function StudentMarketplace() {
                                                     {t(subject.title_ar, subject.title_en || subject.title_ar)}
                                                 </h3>
                                             </Link>
+                                            <CurriculumBadges course={subject as any} className="mb-2" />
 
                                             {/* Teacher */}
                                             {subject.teacher && (

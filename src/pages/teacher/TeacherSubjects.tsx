@@ -6,6 +6,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useAutoTranslate } from '@/hooks/useAutoTranslate';
 import { TranslationButton } from '@/components/admin/TranslationButton';
+import { CurriculumFields } from '@/components/shared/Curriculum';
+import { EMPTY_CURRICULUM_FORM, curriculumFormFromRow, curriculumPayload, type CurriculumFormValue } from '@/lib/curriculum';
+import { useCurriculumColumns } from '@/hooks/useCurriculumColumns';
+import { ShareCourseButton } from '@/components/shared/ShareCourseButton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -289,6 +293,10 @@ export default function TeacherSubjects() {
         cover_image_url: '',
     });
     const [uploadingCover, setUploadingCover] = useState(false);
+    // Grade / school subject / textbook units. Separate from subjectForm so the
+    // columns are only ever written when migration 119 is applied.
+    const [curriculumForm, setCurriculumForm] = useState<CurriculumFormValue>(EMPTY_CURRICULUM_FORM);
+    const hasCurriculum = useCurriculumColumns();
     const [togglingSubjectId, setTogglingSubjectId] = useState<string | null>(null);
 
     const { data: subjects = [], isLoading } = useTeacherSubjects(user?.id);
@@ -393,6 +401,7 @@ export default function TeacherSubjects() {
 
     const resetSubjectForm = () => {
         setSubjectForm({ title_ar: '', title_en: '', description_ar: '', description_en: '', stage_id: '', is_paid: false, price_amount: '', price_currency: 'SYP', cover_image_url: '' });
+        setCurriculumForm(EMPTY_CURRICULUM_FORM);
         setEditingSubjectId(null);
     };
 
@@ -442,6 +451,7 @@ export default function TeacherSubjects() {
                 price_currency: (data as any).price_currency || 'SYP',
                 cover_image_url: (data as any).cover_image_url || '',
             });
+            setCurriculumForm(curriculumFormFromRow(data as any));
             setEditingSubjectId(subjectId);
             setCreateSubjectOpen(true);
         }
@@ -466,6 +476,7 @@ export default function TeacherSubjects() {
                 price_amount: subjectForm.is_paid && subjectForm.price_amount ? Number(subjectForm.price_amount) : 0,
                 price_currency: subjectForm.price_currency || 'SYP',
                 cover_image_url: subjectForm.cover_image_url.trim() || null,
+                ...(hasCurriculum ? curriculumPayload(curriculumForm) : {}),
             };
 
             if (editingSubjectId) {
@@ -595,6 +606,13 @@ export default function TeacherSubjects() {
                         <Pencil className="w-4 h-4 me-2" />
                         {t('تعديل المادة', 'Edit Subject')}
                     </Button>
+                    {/* A draft has no public page, so its link would open to nothing. */}
+                    {selectedSubject.is_active && (
+                        <ShareCourseButton
+                            courseId={selectedSubject.id}
+                            title={t(selectedSubject.title_ar, selectedSubject.title_en || selectedSubject.title_ar)}
+                        />
+                    )}
                     <Button size="sm" asChild>
                         <Link to="/teacher/lessons">
                             <Video className="w-4 h-4 me-2" />
@@ -942,6 +960,7 @@ export default function TeacherSubjects() {
                                 </Select>
                             </div>
                         )}
+                        {hasCurriculum && <CurriculumFields value={curriculumForm} onChange={setCurriculumForm} />}
                         <div className="space-y-2">
                             <Label>{t('الوصف بالعربية', 'Arabic Description')}</Label>
                             <Textarea dir="rtl" rows={2} value={subjectForm.description_ar} onChange={(e) => setSubjectForm({ ...subjectForm, description_ar: e.target.value })} placeholder={t('وصف مختصر للمادة...', 'Brief subject description...')} />
@@ -1181,6 +1200,7 @@ export default function TeacherSubjects() {
                                 </Select>
                             </div>
                         )}
+                        {hasCurriculum && <CurriculumFields value={curriculumForm} onChange={setCurriculumForm} />}
                         <div className="space-y-2">
                             <Label>{t('الوصف بالعربية', 'Arabic Description')}</Label>
                             <Textarea
