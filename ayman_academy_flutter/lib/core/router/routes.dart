@@ -26,6 +26,10 @@ abstract class Routes {
   /// Setup guide («ابدأ هنا»). Standalone, outside the shell.
   static const studentStart = '/student/start';
 
+  /// Lessons saved on the phone for reading offline. `/student/saved/:id`
+  /// opens one. Standalone, outside the shell.
+  static const savedLessons = '/student/saved';
+
   // Teacher
   static const teacherHome = '/teacher';
   static const teacherSubjects = '/teacher/subjects';

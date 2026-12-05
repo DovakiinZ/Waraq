@@ -9,9 +9,13 @@ import 'package:ayman_academy_app/shared/services/progress_model.dart';
 import 'package:ayman_academy_app/shared/widgets/loading_shimmer.dart';
 import 'package:ayman_academy_app/features/student/lessons/providers/lesson_provider.dart';
 import 'package:ayman_academy_app/features/student/lessons/widgets/lesson_summary_card.dart';
+import 'package:ayman_academy_app/features/student/lessons/widgets/save_offline_button.dart';
+import 'package:ayman_academy_app/shared/providers/low_data_provider.dart';
 import 'package:ayman_academy_app/features/student/quiz/providers/quiz_provider.dart';
 import 'package:ayman_academy_app/features/student/subjects/providers/subjects_provider.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ayman_academy_app/core/router/routes.dart';
+import 'package:ayman_academy_app/shared/services/offline_lessons.dart';
 import 'package:ayman_academy_app/brand/widgets/arcade.dart';
 
 class LessonPlayerScreen extends ConsumerStatefulWidget {
@@ -597,6 +601,20 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
             loading: () => const Text('...'),
             error: (_, _) => const Text(''),
           ),
+          actions: [
+            IconButton(
+              key: const Key('lesson_low_data_toggle'),
+              icon: Icon(
+                ref.watch(lowDataProvider) ? Icons.data_saver_on_rounded : Icons.data_saver_off_rounded,
+                color: ref.watch(lowDataProvider) ? context.arc.mid : null,
+              ),
+              tooltip: ref.watch(lowDataProvider)
+                  ? t('توفير البيانات مفعّل', 'Low-data mode is on')
+                  : t('توفير البيانات: الصور والفيديو تُحمَّل عند الضغط', 'Low-data mode: pictures and videos load on tap'),
+              onPressed: () => ref.read(lowDataProvider.notifier).toggle(),
+            ),
+            SaveOfflineButton(lesson: lessonAsync.valueOrNull, blocks: blocksAsync.valueOrNull),
+          ],
           backgroundColor: isDark ? AppColors.backgroundDark : Colors.white,
           elevation: 0,
           surfaceTintColor: Colors.transparent,
@@ -619,7 +637,7 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
             Expanded(
               child: blocksAsync.when(
                 loading: () => const LoadingShimmer(),
-                error: (e, _) => Center(child: Text('$e')),
+                error: (e, _) => _LessonLoadError(lessonId: widget.lessonId, error: e, t: t),
                 data: (blocks) {
                   if (blocks.isEmpty) {
                     // After migration 109 an unentitled student receives the
@@ -750,6 +768,40 @@ class _LessonPlayerScreenState extends ConsumerState<LessonPlayerScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The lesson could not be loaded. If this phone has a saved copy, offer it —
+/// with no connection that is the whole point of having saved it.
+class _LessonLoadError extends ConsumerWidget {
+  final String lessonId;
+  final Object error;
+  final String Function(String, String) t;
+
+  const _LessonLoadError({required this.lessonId, required this.error, required this.t});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final saved = ref.watch(offlineLessonsProvider).any((e) => e.id == lessonId);
+    return ArcadeEmpty(
+      icon: Icons.cloud_off_rounded,
+      title: t('تعذّر تحميل الدرس', 'Could not load the lesson'),
+      subtitle: saved
+          ? t('لديك نسخة محفوظة على هذا الهاتف.', 'You have a copy saved on this phone.')
+          : t('تحقّق من اتصالك بالإنترنت ثم حاول مجدداً.', 'Check your connection and try again.'),
+      action: saved
+          ? ArcadeButton.nav(
+              label: t('افتح النسخة المحفوظة', 'Open the saved copy'),
+              onPressed: () => context.push('${Routes.savedLessons}/$lessonId'),
+            )
+          : ArcadeButton.nav(
+              label: t('إعادة المحاولة', 'Try again'),
+              onPressed: () {
+                ref.invalidate(lessonBlocksProvider(lessonId));
+                ref.invalidate(lessonDetailProvider(lessonId));
+              },
+            ),
     );
   }
 }

@@ -5,6 +5,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ayman_academy_app/brand/widgets/arcade.dart';
 import 'package:ayman_academy_app/core/theme/app_colors.dart';
 import 'package:ayman_academy_app/shared/providers/language_provider.dart';
+import 'package:ayman_academy_app/shared/services/share_course.dart';
+import 'package:ayman_academy_app/shared/widgets/curriculum_widgets.dart';
 import 'package:ayman_academy_app/shared/widgets/loading_shimmer.dart';
 import 'package:ayman_academy_app/shared/widgets/star_rating.dart';
 import 'package:ayman_academy_app/features/student/subjects/providers/subjects_provider.dart';
@@ -69,6 +71,20 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
                         icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
                         onPressed: () => Navigator.of(context).pop(),
                       ),
+                      actions: [
+                        // Only a published course has a public page to share.
+                        if (subject.isActive)
+                          IconButton(
+                            key: const Key('subject_share'),
+                            icon: const Icon(Icons.share_rounded, size: 22),
+                            tooltip: t('مشاركة', 'Share'),
+                            onPressed: () => shareCourse(
+                              title: subject.title(lang),
+                              subjectId: subject.id,
+                              arabic: lang == 'ar',
+                            ),
+                          ),
+                      ],
                       elevation: 0,
                       surfaceTintColor: Colors.transparent,
                       flexibleSpace: FlexibleSpaceBar(
@@ -111,6 +127,11 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
                                 ),
                               ),
                             const SizedBox(height: 10),
+
+                            if (subject.grade != null || (subject.subjectKey ?? '').isNotEmpty || subject.textbookUnits(lang).isNotEmpty) ...[
+                              CurriculumChips(subject: subject, lang: lang),
+                              const SizedBox(height: 10),
+                            ],
 
                             // Star rating row — same rule as SubjectCard: real
                             // stars only from 3 ratings up. It used to show a

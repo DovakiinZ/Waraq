@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ayman_academy_app/brand/widgets/arcade.dart';
 import 'package:ayman_academy_app/shared/providers/language_provider.dart';
 import 'package:ayman_academy_app/features/student/lessons/providers/lesson_provider.dart';
+import 'package:ayman_academy_app/shared/models/lesson_summary.dart';
 
 /// The AI summary as a student meets it, above the lesson body.
 ///
@@ -30,6 +31,41 @@ class LessonSummaryCard extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
+    return LessonSummaryView(
+      summary: summary,
+      lang: lang,
+      title: t('الملخص الذكي', 'AI summary'),
+      slidesLabel: t('عرض كشرائح', 'View as slides'),
+      // The slides route is nested under the lesson route
+      // (/student/subjects/subject/:sid/lesson/:lid/slides), so append to
+      // wherever this lesson is mounted. A hard-coded path drifted from the
+      // router once and 404'd for everyone.
+      onSlides: () => context.push('${GoRouterState.of(context).uri.path}/slides'),
+    );
+  }
+}
+
+/// The summary itself, with no data fetching: used by [LessonSummaryCard]
+/// online and by the saved-lesson reader offline. The slides button appears
+/// only when [onSlides] is given — the slide screen reads from the network.
+class LessonSummaryView extends StatelessWidget {
+  final LessonSummary summary;
+  final String lang;
+  final String title;
+  final String? slidesLabel;
+  final VoidCallback? onSlides;
+
+  const LessonSummaryView({
+    super.key,
+    required this.summary,
+    required this.lang,
+    required this.title,
+    this.slidesLabel,
+    this.onSlides,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     final arc = context.arc;
     final rtl = summary.isRtlFor(lang);
     final keyPoints = summary.keyPoints(lang);
@@ -50,7 +86,7 @@ class LessonSummaryCard extends ConsumerWidget {
                   Icon(Icons.auto_awesome, size: 18, color: arc.mid),
                   const SizedBox(width: 8),
                   Text(
-                    t('الملخص الذكي', 'AI summary'),
+                    title,
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: arc.ink),
                   ),
                 ],
@@ -81,19 +117,14 @@ class LessonSummaryCard extends ConsumerWidget {
                       style: TextStyle(fontSize: 14, height: 1.7, color: arc.inkSoft)),
                 ),
 
-              if (slides.isNotEmpty) ...[
+              if (slides.isNotEmpty && onSlides != null) ...[
                 const SizedBox(height: 4),
                 const PixelDivider(),
                 const SizedBox(height: 12),
                 ArcadeButton.nav(
-                  label: t('عرض كشرائح', 'View as slides'),
+                  label: slidesLabel ?? '',
                   icon: Icons.slideshow_outlined,
-                  // The slides route is nested under the lesson route
-                  // (/student/subjects/subject/:sid/lesson/:lid/slides), so
-                  // append to wherever this lesson is mounted. A hard-coded
-                  // path drifted from the router once and 404'd for everyone.
-                  onPressed: () =>
-                      context.push('${GoRouterState.of(context).uri.path}/slides'),
+                  onPressed: onSlides,
                 ),
               ],
             ],

@@ -5,6 +5,7 @@ import 'package:ayman_academy_app/brand/widgets/arcade.dart';
 import 'package:ayman_academy_app/core/supabase_client.dart';
 import 'package:ayman_academy_app/core/theme/app_colors.dart';
 import 'package:ayman_academy_app/features/auth/providers/auth_provider.dart';
+import 'package:ayman_academy_app/shared/curriculum.dart';
 import 'package:ayman_academy_app/shared/models/stage.dart';
 import 'package:ayman_academy_app/shared/providers/language_provider.dart';
 
@@ -32,6 +33,11 @@ class _CourseEditorScreenState extends ConsumerState<CourseEditorScreen> {
   final _descArController = TextEditingController();
   final _descEnController = TextEditingController();
   final _priceController = TextEditingController();
+  final _unitsArController = TextEditingController();
+  final _unitsEnController = TextEditingController();
+  // Curriculum tags (migration 119). All optional.
+  int? _grade;
+  String? _subjectKey;
   String? _selectedStageId;
   bool _isActive = true;
   bool _isPaid = false;
@@ -66,6 +72,12 @@ class _CourseEditorScreenState extends ConsumerState<CourseEditorScreen> {
       _isPaid = data['is_paid'] ?? false;
       _priceController.text = (data['price_amount'] ?? 0).toString();
       _currency = data['price_currency'] ?? 'SYP';
+      _grade = (data['grade'] as num?)?.toInt();
+      final key = data['subject_key'] as String?;
+      // An unknown key (added on the web later) must not crash the dropdown.
+      _subjectKey = kSchoolSubjects.any((s) => s.$1 == key) ? key : null;
+      _unitsArController.text = data['textbook_units_ar'] ?? '';
+      _unitsEnController.text = data['textbook_units_en'] ?? '';
     } catch (_) {}
     if (mounted) setState(() => _loading = false);
   }
@@ -96,6 +108,10 @@ class _CourseEditorScreenState extends ConsumerState<CourseEditorScreen> {
         'price_amount': _isPaid ? double.tryParse(_priceController.text) ?? 0 : null,
         'price_currency': _isPaid ? _currency : null,
         'teacher_id': userId,
+        'grade': _grade,
+        'subject_key': _subjectKey,
+        'textbook_units_ar': _unitsArController.text.trim().isNotEmpty ? _unitsArController.text.trim() : null,
+        'textbook_units_en': _unitsEnController.text.trim().isNotEmpty ? _unitsEnController.text.trim() : null,
       };
 
       if (widget.subjectId != null) {
@@ -168,6 +184,8 @@ class _CourseEditorScreenState extends ConsumerState<CourseEditorScreen> {
     _descArController.dispose();
     _descEnController.dispose();
     _priceController.dispose();
+    _unitsArController.dispose();
+    _unitsEnController.dispose();
     super.dispose();
   }
 
@@ -267,6 +285,58 @@ class _CourseEditorScreenState extends ConsumerState<CourseEditorScreen> {
                             child: Text(s.title(lang)),
                           )).toList(),
                           onChanged: (v) => setState(() => _selectedStageId = v),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Curriculum: helps students find the course by grade
+                      // and school subject. All optional.
+                      _SectionLabel(t('الصف', 'Grade')),
+                      DropdownButtonFormField<int?>(
+                        key: const Key('course_grade'),
+                        value: _grade,
+                        decoration: InputDecoration(border: OutlineInputBorder(borderRadius: BorderRadius.zero)),
+                        items: [
+                          DropdownMenuItem<int?>(value: null, child: Text(t('غير محدّد', 'Not set'))),
+                          for (final g in kAllGrades)
+                            DropdownMenuItem<int?>(value: g.$1, child: Text(lang == 'ar' ? g.$2 : g.$3)),
+                        ],
+                        onChanged: (v) => setState(() => _grade = v),
+                      ),
+                      const SizedBox(height: 16),
+                      _SectionLabel(t('المادة الدراسية', 'School subject')),
+                      DropdownButtonFormField<String?>(
+                        key: const Key('course_subject_key'),
+                        value: _subjectKey,
+                        decoration: InputDecoration(border: OutlineInputBorder(borderRadius: BorderRadius.zero)),
+                        items: [
+                          DropdownMenuItem<String?>(value: null, child: Text(t('غير محدّدة', 'Not set'))),
+                          for (final s in kSchoolSubjects)
+                            DropdownMenuItem<String?>(value: s.$1, child: Text(lang == 'ar' ? s.$2 : s.$3)),
+                        ],
+                        onChanged: (v) => setState(() => _subjectKey = v),
+                      ),
+                      const SizedBox(height: 16),
+                      _SectionLabel(t('وحدات الكتاب (بالعربية)', 'Textbook units (Arabic)')),
+                      TextFormField(
+                        controller: _unitsArController,
+                        maxLength: 80,
+                        decoration: InputDecoration(
+                          hintText: 'مثال: الوحدة الأولى والثانية',
+                          counterText: '',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.zero),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _SectionLabel(t('وحدات الكتاب (بالإنجليزية)', 'Textbook units (English)')),
+                      TextFormField(
+                        controller: _unitsEnController,
+                        maxLength: 80,
+                        textDirection: TextDirection.ltr,
+                        decoration: InputDecoration(
+                          hintText: 'e.g. Units 1 and 2',
+                          counterText: '',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.zero),
                         ),
                       ),
                       const SizedBox(height: 20),

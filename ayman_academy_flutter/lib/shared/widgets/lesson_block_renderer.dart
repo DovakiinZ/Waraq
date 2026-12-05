@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -8,6 +11,66 @@ import 'package:ayman_academy_app/core/theme/app_colors.dart';
 import 'package:ayman_academy_app/core/utils/youtube_utils.dart';
 import 'package:ayman_academy_app/shared/models/lesson_block.dart';
 import 'package:ayman_academy_app/shared/providers/language_provider.dart';
+import 'package:ayman_academy_app/shared/providers/low_data_provider.dart';
+
+/// A block URL that points at a file on this phone (a lesson saved for
+/// offline) rather than at the network.
+bool _isLocalPath(String? url) =>
+    url != null && url.isNotEmpty && !url.startsWith('http://') && !url.startsWith('https://');
+
+/// Low-data mode: a picture or a video preview is replaced by a tap-to-load
+/// tile, so opening a lesson downloads text only. Outside low-data mode, and
+/// for files already on the phone, it shows [child] unchanged. Once revealed
+/// it stays revealed while the block is on screen.
+class MediaGate extends ConsumerStatefulWidget {
+  final bool isVideo;
+  final bool bypass;
+  final Widget child;
+
+  const MediaGate({super.key, required this.child, this.isVideo = false, this.bypass = false});
+
+  @override
+  ConsumerState<MediaGate> createState() => _MediaGateState();
+}
+
+class _MediaGateState extends ConsumerState<MediaGate> {
+  bool _revealed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final lowData = ref.watch(lowDataProvider);
+    if (!lowData || _revealed || widget.bypass) return widget.child;
+    final t = ref.read(languageProvider.notifier).t;
+    final arc = context.arc;
+    return InkWell(
+      key: const Key('media_gate'),
+      onTap: () => setState(() => _revealed = true),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
+        decoration: BoxDecoration(
+          color: arc.wash,
+          border: Border.all(color: arc.line, width: Arc.borderWidth),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(widget.isVideo ? Icons.play_circle_outline_rounded : Icons.image_outlined, color: arc.inkSoft),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                widget.isVideo
+                    ? t('اضغط لتحميل الفيديو', 'Tap to load the video')
+                    : t('اضغط لتحميل الصورة', 'Tap to load the picture'),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: arc.inkSoft),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class LessonBlockRenderer extends ConsumerWidget {
   final LessonBlock block;
@@ -85,10 +148,13 @@ class LessonBlockRenderer extends ConsumerWidget {
         );
 
       case 'video':
-        return _VideoBlock(url: block.url);
+        // A lesson saved for offline keeps the video block but not its URL
+        // (see shared/services/offline_lessons.dart), so say why nothing plays.
+        if ((block.url ?? '').trim().isEmpty) return _VideoNotSaved(lang: lang);
+        return MediaGate(isVideo: true, child: _VideoBlock(url: block.url));
 
       case 'image':
-        return _ImageBlock(url: block.url);
+        return MediaGate(bypass: _isLocalPath(block.url), child: _ImageBlock(url: block.url));
 
       case 'equation':
         return _EquationBlock(content: content, title: title);
@@ -184,6 +250,36 @@ class _SideBorderBlock extends StatelessWidget {
   }
 }
 
+class _VideoNotSaved extends StatelessWidget {
+  final String lang;
+
+  const _VideoNotSaved({required this.lang});
+
+  @override
+  Widget build(BuildContext context) {
+    final arc = context.arc;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(border: Border.all(color: arc.line, width: Arc.borderWidth)),
+      child: Row(
+        children: [
+          Icon(Icons.wifi_off_rounded, size: 20, color: arc.inkSoft),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              lang == 'ar'
+                  ? 'الفيديو غير محفوظ. يحتاج إلى اتصال بالإنترنت.'
+                  : 'The video is not saved. It needs an internet connection.',
+              style: TextStyle(fontSize: 13, color: arc.inkSoft),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _VideoBlock extends StatelessWidget {
   final String? url;
 
@@ -247,6 +343,18 @@ class _ImageBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (url == null || url!.isEmpty) return const SizedBox.shrink();
+    if (_isLocalPath(url)) {
+      return Image.file(
+        File(url!),
+        width: double.infinity,
+        fit: BoxFit.contain,
+        errorBuilder: (_, _, _) => Container(
+          height: 150,
+          color: context.arc.wash,
+          child: const Center(child: Icon(Icons.broken_image, size: 40)),
+        ),
+      );
+    }
     return ClipRRect(
       borderRadius: BorderRadius.zero,
       child: CachedNetworkImage(
@@ -375,8 +483,13 @@ class _FileBlock extends StatelessWidget {
       child: ListTile(
         leading: Icon(Icons.attach_file, color: context.arc.mid),
         title: Text(title.isNotEmpty ? title : (lang == 'ar' ? 'ملف مرفق' : 'Attached file')),
-        trailing: const Icon(Icons.download),
-        onTap: url != null ? () => launchUrl(Uri.parse(url!), mode: LaunchMode.externalApplication) : null,
+        trailing: Icon(_isLocalPath(url) ? Icons.open_in_new_rounded : Icons.download),
+        onTap: url == null || url!.isEmpty
+            ? null
+            : _isLocalPath(url)
+                // Saved on the phone: hand the file to whichever app can open it.
+                ? () => SharePlus.instance.share(ShareParams(files: [XFile(url!)]))
+                : () => launchUrl(Uri.parse(url!), mode: LaunchMode.externalApplication),
       ),
     );
   }

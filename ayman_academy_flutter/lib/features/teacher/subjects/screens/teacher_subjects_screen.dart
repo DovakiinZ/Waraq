@@ -7,6 +7,7 @@ import 'package:ayman_academy_app/brand/widgets/arcade.dart';
 import 'package:ayman_academy_app/core/theme/app_colors.dart';
 import 'package:ayman_academy_app/shared/models/subject.dart';
 import 'package:ayman_academy_app/shared/providers/language_provider.dart';
+import 'package:ayman_academy_app/shared/services/share_course.dart';
 import 'package:ayman_academy_app/shared/widgets/loading_shimmer.dart';
 import 'package:ayman_academy_app/features/teacher/lessons/screens/teacher_lessons_screen.dart';
 import 'package:ayman_academy_app/features/teacher/quizzes/screens/teacher_quizzes_screen.dart';
@@ -279,6 +280,19 @@ class _CourseCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(child: _ActionBtn(icon: Icons.edit_rounded, label: t('تعديل', 'Edit') as String, color: AppColors.warning, onTap: onEditTap)),
               ]),
+              // A draft has no public page, so only a published course is shared.
+              if (subject.isActive) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: _ActionBtn(
+                    icon: Icons.share_rounded,
+                    label: t('مشاركة رابط المادة', 'Share course link') as String,
+                    color: AppColors.success,
+                    onTap: () => shareCourse(title: subject.title(lang), subjectId: subject.id, arabic: lang == 'ar'),
+                  ),
+                ),
+              ],
             ]),
           ),
         ],

@@ -39,6 +39,11 @@ class StudentShell extends ConsumerWidget {
             ArcadeDrawerItem(icon: Icons.home_rounded, label: t('الرئيسية', 'Home'), onTap: () => go(0)),
             ArcadeDrawerItem(icon: Icons.store_rounded, label: t('المتجر', 'Marketplace'), onTap: () => push(Routes.marketplace)),
             ArcadeDrawerItem(icon: Icons.book_rounded, label: t('موادي', 'My Subjects'), onTap: () => go(1)),
+            ArcadeDrawerItem(
+              icon: Icons.download_for_offline_rounded,
+              label: t('دروسي المحفوظة', 'Saved lessons'),
+              onTap: () => push(Routes.savedLessons),
+            ),
             ArcadeDrawerItem(icon: Icons.explore_rounded, label: t('استكشف', 'Discover'), onTap: () => push('/student/discover')),
             ArcadeDrawerItem(icon: Icons.people_rounded, label: t('المعلمون', 'Teachers'), onTap: () => push('/student/teachers')),
             ArcadeDrawerItem(

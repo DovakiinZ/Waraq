@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 // Prefixed: gotrue also exports an `AuthState`, and this file needs both it
 // (for the auth-event stream) and this file's own `AuthState` (for the
@@ -7,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import 'package:ayman_academy_app/shared/models/profile.dart';
 import 'package:ayman_academy_app/features/auth/data/auth_repository.dart';
 import 'package:ayman_academy_app/shared/services/notification_service.dart';
+import 'package:ayman_academy_app/shared/services/offline_lessons.dart';
 
 enum AuthStatus { loading, authenticated, unauthenticated }
 
@@ -48,8 +51,42 @@ class AuthNotifier extends StateNotifier<AuthState> {
   final AuthRepository _repo;
   StreamSubscription? _authSub;
 
-  AuthNotifier(this._repo) : super(const AuthState()) {
+  /// Runs after a sign-out, so per-account state held in other providers
+  /// (the saved-lessons list) is dropped along with the session.
+  final Future<void> Function()? onSignedOut;
+
+  AuthNotifier(this._repo, {this.onSignedOut}) : super(const AuthState()) {
     _init();
+  }
+
+  // The last profile that loaded, kept on the phone. Without it the app cannot
+  // start with no connection: the session is restored locally, but the profile
+  // (and so the role, and so every route) comes from the network. Lessons
+  // saved for offline would be unreachable exactly when they are needed.
+  static const _profileKey = 'cached_profile';
+
+  static void _rememberProfile(Profile profile) {
+    try {
+      Hive.box('settings').put(_profileKey, jsonEncode(profile.toJson()));
+    } catch (_) {/* no box: the app still works online */}
+  }
+
+  static Profile? _recallProfile(String userId) {
+    try {
+      final raw = Hive.box('settings').get(_profileKey);
+      if (raw is! String) return null;
+      final profile = Profile.fromJson(Map<String, dynamic>.from(jsonDecode(raw) as Map));
+      // Never hand one account another account's cached role.
+      return profile.id == userId ? profile : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static void _forgetProfile() {
+    try {
+      Hive.box('settings').delete(_profileKey);
+    } catch (_) {}
   }
 
   void _init() {
@@ -63,9 +100,16 @@ class AuthNotifier extends StateNotifier<AuthState> {
           // Transport failure. Keep an already-authenticated session rather
           // than bouncing the user to the login screen on a flaky connection.
           if (state.isAuthenticated) return;
+          // No signal at launch: fall back to the profile kept on the phone.
+          final cached = _recallProfile(userId);
+          if (cached != null) {
+            state = AuthState(status: AuthStatus.authenticated, profile: cached);
+            return;
+          }
           profile = null;
         }
         if (profile != null) {
+          _rememberProfile(profile);
           // Associate this device with the user for targeted push.
           await NotificationService.login(userId);
           state = AuthState(status: AuthStatus.authenticated, profile: profile);
@@ -87,9 +131,17 @@ class AuthNotifier extends StateNotifier<AuthState> {
       try {
         profile = await _repo.fetchProfile(session.user.id);
       } catch (_) {
+        // Transport failure (no signal). Open the app on the profile kept on
+        // the phone rather than dropping a signed-in user at the login form.
+        final cached = _recallProfile(session.user.id);
+        if (cached != null) {
+          state = AuthState(status: AuthStatus.authenticated, profile: cached);
+          return;
+        }
         profile = null;
       }
       if (profile != null) {
+        _rememberProfile(profile);
         // Re-associate on session restore (app relaunch).
         await NotificationService.login(session.user.id);
         state = AuthState(status: AuthStatus.authenticated, profile: profile);
@@ -129,6 +181,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<void> signOut() async {
     await NotificationService.logout();
+    _forgetProfile();
+    // Saved lessons belong to this account; do not leave them on the phone
+    // for the next person. Started but NOT awaited: deleting files must never
+    // be able to delay or block the sign-out itself.
+    unawaited(
+      Future<void>.sync(() => onSignedOut?.call() ?? OfflineLessonsStore.clear()).catchError((_) {}),
+    );
     await _repo.signOut();
     state = const AuthState(status: AuthStatus.unauthenticated);
   }
@@ -142,6 +201,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     if (user == null) return;
     final profile = await _repo.fetchProfile(user.id);
     if (profile != null) {
+      _rememberProfile(profile);
       state = AuthState(status: AuthStatus.authenticated, profile: profile);
     }
   }
@@ -158,5 +218,8 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 });
 
 final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
-  return AuthNotifier(ref.read(authRepositoryProvider));
+  return AuthNotifier(
+    ref.read(authRepositoryProvider),
+    onSignedOut: () => ref.read(offlineLessonsProvider.notifier).clear(),
+  );
 });

@@ -72,6 +72,20 @@ class LessonSummary {
         model: json['model'] as String?,
       );
 
+  /// Same keys as [LessonSummary.fromJson] reads, so the two round-trip.
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'lesson_id': lessonId,
+        'status': status,
+        'summary_ar': summaryAr,
+        'summary_en': summaryEn,
+        'key_points_ar': keyPointsAr,
+        'key_points_en': keyPointsEn,
+        'slides_ar': [for (final s in slidesAr) {'title': s.title, 'bullets': s.bullets}],
+        'slides_en': [for (final s in slidesEn) {'title': s.title, 'bullets': s.bullets}],
+        'model': model,
+      };
+
   bool get isApproved => status == 'approved';
 
   bool _hasEnglish() =>

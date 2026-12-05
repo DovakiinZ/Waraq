@@ -40,7 +40,7 @@ Future<void> initTestHive() async {
   TestWidgetsFlutterBinding.ensureInitialized();
   final dir = await Directory.systemTemp.createTemp('waraq_test_hive');
   Hive.init(dir.path);
-  for (final name in ['settings', 'subjects_cache', 'lessons_cache', 'progress_cache']) {
+  for (final name in ['settings', 'subjects_cache', 'lessons_cache', 'progress_cache', 'offline_lessons']) {
     if (!Hive.isBoxOpen(name)) {
       // `bytes:` selects Hive's in-memory backend. This is not a tidiness
       // preference — it is required for the tests to terminate.

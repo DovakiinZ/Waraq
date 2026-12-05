@@ -7,6 +7,8 @@ import 'package:ayman_academy_app/brand/arcade.dart';
 import 'package:ayman_academy_app/brand/widgets/arcade_surfaces.dart';
 import 'package:ayman_academy_app/shared/providers/language_provider.dart';
 import 'package:ayman_academy_app/shared/student_stages.dart';
+import 'package:ayman_academy_app/shared/curriculum.dart';
+import 'package:ayman_academy_app/shared/widgets/curriculum_widgets.dart';
 import 'package:ayman_academy_app/shared/widgets/subject_card.dart';
 import 'package:ayman_academy_app/shared/widgets/loading_shimmer.dart';
 import 'package:ayman_academy_app/features/auth/providers/auth_provider.dart';
@@ -43,6 +45,10 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
     }
   }();
 
+  // Curriculum filters (migration 119). Null = no filter.
+  int? _grade;
+  String? _subjectKey;
+
   void _dismissStrip() {
     setState(() => _showStrip = false);
     try {
@@ -73,7 +79,50 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
         body: subjectsAsync.when(
           loading: () => const LoadingShimmer(),
           error: (e, _) => Center(child: Text('$e')),
-          data: (subjects) {
+          data: (all) {
+            final subjects = all
+                .where((s) => matchesCurriculum(
+                      grade: s.grade,
+                      subjectKey: s.subjectKey,
+                      filterGrade: _grade,
+                      filterSubject: _subjectKey,
+                    ))
+                .toList();
+            final filterBar = CurriculumFilterBar(
+              subjects: all,
+              lang: lang,
+              grade: _grade,
+              subjectKey: _subjectKey,
+              onGrade: (v) => setState(() => _grade = v),
+              onSubject: (v) => setState(() => _subjectKey = v),
+            );
+            if (all.isNotEmpty && subjects.isEmpty) {
+              // The filters matched nothing: keep them on screen so the
+              // student can change them, rather than a dead end.
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                children: [
+                  filterBar,
+                  const SizedBox(height: 32),
+                  Center(
+                    child: Text(
+                      t('لا مواد تطابق هذا الاختيار', 'No courses match this choice'),
+                      style: const TextStyle(color: AppColors.inkMuted, fontSize: 15),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: TextButton(
+                      onPressed: () => setState(() {
+                        _grade = null;
+                        _subjectKey = null;
+                      }),
+                      child: Text(t('إزالة التصفية', 'Clear filters')),
+                    ),
+                  ),
+                ],
+              );
+            }
             if (subjects.isEmpty) {
               return Center(
                 child: Column(
@@ -93,9 +142,14 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
               onRefresh: () async => ref.invalidate(marketplaceSubjectsProvider),
               child: ListView.separated(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                itemCount: subjects.length + (_showStrip && stage != null ? 1 : 0),
-                separatorBuilder: (_, __) => const SizedBox(height: 16),
+                // filter bar + optional stage strip + courses
+                itemCount: 1 + subjects.length + (_showStrip && stage != null ? 1 : 0),
+                // The filter bar is empty until a course is tagged, so it must
+                // not leave a gap above the list.
+                separatorBuilder: (_, i) => SizedBox(height: i == 0 ? 8 : 16),
                 itemBuilder: (context, index) {
+                  if (index == 0) return filterBar;
+                  index -= 1;
                   if (_showStrip && stage != null) {
                     if (index == 0) {
                       final s = stage;

@@ -39,6 +39,38 @@ class LessonBlock {
     isPublished: json['is_published'] as bool? ?? true,
   );
 
+  /// The same block pointing at a different URL (or none). Used by offline
+  /// lessons: a saved picture points at its file on the phone, and a video
+  /// loses its URL.
+  LessonBlock copyWithUrl(String? newUrl) => LessonBlock(
+        id: id,
+        lessonId: lessonId,
+        sectionId: sectionId,
+        type: type,
+        titleAr: titleAr,
+        titleEn: titleEn,
+        contentAr: contentAr,
+        contentEn: contentEn,
+        url: newUrl,
+        sortOrder: sortOrder,
+        isPublished: isPublished,
+      );
+
+  /// Same keys as [LessonBlock.fromJson] reads, so the two round-trip.
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'lesson_id': lessonId,
+        'section_id': sectionId,
+        'type': type,
+        'title_ar': titleAr,
+        'title_en': titleEn,
+        'content_ar': contentAr,
+        'content_en': contentEn,
+        'url': url,
+        'sort_order': sortOrder,
+        'is_published': isPublished,
+      };
+
   String content(String lang) =>
       lang == 'ar' ? (contentAr ?? '') : (contentEn ?? contentAr ?? '');
   String title(String lang) =>

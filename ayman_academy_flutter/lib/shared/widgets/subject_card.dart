@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ayman_academy_app/brand/widgets/arcade.dart';
 import 'package:ayman_academy_app/shared/models/subject.dart';
+import 'package:ayman_academy_app/shared/widgets/curriculum_widgets.dart';
 import 'package:ayman_academy_app/shared/widgets/star_rating.dart';
 import 'package:ayman_academy_app/shared/widgets/bestseller_badge.dart';
 
@@ -65,6 +66,11 @@ class SubjectCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                ],
+
+                if (subject.grade != null || (subject.subjectKey ?? '').isNotEmpty || subject.textbookUnits(lang).isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  CurriculumChips(subject: subject, lang: lang),
                 ],
 
                 const SizedBox(height: 6),

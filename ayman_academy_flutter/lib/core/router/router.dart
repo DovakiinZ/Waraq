@@ -19,6 +19,7 @@ import 'package:ayman_academy_app/features/student/subjects/screens/subject_deta
 import 'package:ayman_academy_app/features/student/subjects/screens/discover_screen.dart';
 import 'package:ayman_academy_app/features/student/lessons/screens/lesson_player_screen.dart';
 import 'package:ayman_academy_app/features/student/lessons/screens/lesson_slides_screen.dart';
+import 'package:ayman_academy_app/features/student/lessons/screens/saved_lessons_screen.dart';
 import 'package:ayman_academy_app/features/guide/screens/guide_screen.dart';
 import 'package:ayman_academy_app/features/setup/screens/setup_guide_screen.dart';
 import 'package:ayman_academy_app/features/setup/widgets/setup_widgets.dart';
@@ -232,6 +233,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => CheckoutScreen(
           subjectId: state.pathParameters['subjectId']!,
         ),
+      ),
+      GoRoute(
+        path: Routes.savedLessons,
+        builder: (_, _) => const SavedLessonsScreen(),
+        routes: [
+          GoRoute(
+            path: ':lessonId',
+            builder: (_, state) => SavedLessonScreen(lessonId: state.pathParameters['lessonId']!),
+          ),
+        ],
       ),
       GoRoute(path: '/student/discover', builder: (_, _) => const DiscoverScreen()),
       GoRoute(path: '/student/achievements', builder: (_, _) => const AchievementsScreen()),

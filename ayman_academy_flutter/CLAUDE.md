@@ -425,9 +425,24 @@ Spec: `docs/superpowers/specs/2026-11-21-setup-guide.md` (shared with the web, b
 - **First arrival** is in the router redirect: a settled user on `/onboarding` goes to their guide (student after the stage pick; a teacher only reaches `/onboarding` through the signup race), and a teacher on `/auth/apply-teacher` goes to `/teacher/start`.
 - Tests: `test/models/setup_progress_test.dart` (every done-rule) and `test/screens/setup_guide_screen_test.dart` (the view and the dashboard card with overridden providers).
 
+### Syria access — offline lessons, low-data, curriculum tags, share (added 2026-12-05, v1.6.0)
+
+The app's half of the web feature set of the same name (root CLAUDE.md). Same rules, different storage.
+
+- **Offline lessons.** `shared/services/offline_lessons.dart`: pure `buildOfflineLesson()` (drops unpublished blocks, **strips every video URL**, keeps only an **approved** summary), `OfflineLessonsStore` (Hive box `offline_lessons`, one JSON string per lesson; pictures and files downloaded with `dart:io` into `<app documents>/offline_media/<lessonId>/`, 25 MB cap per file, skipped ones counted) and `offlineLessonsProvider`. UI: `SaveOfflineButton` in the lesson player app bar, `SavedLessonsScreen` / `SavedLessonScreen` at **`/student/saved`** and `/student/saved/:lessonId` (standalone routes, outside the shell), a drawer entry, and a link in the offline banner for students.
+  - The reader uses `entry.readerBlocks`, which swaps saved media URLs for local paths. `LessonBlockRenderer` treats a URL that does not start with `http` as a file on the phone (`Image.file`; a file block is handed to the share sheet so another app opens it). A video block with no URL renders "the video is not saved".
+  - `LessonSummaryView` (in `lesson_summary_card.dart`) is the summary with no data fetching; `LessonSummaryCard` wraps it online. Offline it is shown **without** the slides button, because the slide screen reads from the network.
+  - When the online lesson fails to load and a saved copy exists, the player offers "open the saved copy".
+- **The app opens with no signal.** `AuthNotifier` keeps the last loaded profile in Hive `settings` under `cached_profile` and falls back to it when the profile request throws while a session exists — only if the cached `id` matches the session's user. Before this, a signed-in user launching offline landed on the login form and saved lessons were unreachable. **Sign-out deletes the cached profile and clears saved lessons** (`onSignedOut`, started but not awaited so file deletion can never block signing out). A `null` profile from a *successful* request still signs the user out — only a transport failure uses the cache.
+- **Low-data mode.** `shared/providers/low_data_provider.dart` (Hive `settings` key `low_data`, default off — there is no Data Saver signal to read on Android). `MediaGate` in `lesson_block_renderer.dart` replaces pictures and the video thumbnail with a tap-to-load tile; local files are never gated. Toggles: lesson player app bar and the student profile.
+- **Curriculum tags** (migration 119). `shared/curriculum.dart` holds `kSchoolSubjects` — **the same 16 keys as the web's `SCHOOL_SUBJECTS` and the CHECK constraint in 119; change all three together** (a test pins the list). `Subject` gained `grade`, `subjectKey`, `textbookUnits(lang)`. The course editor writes all four columns; the marketplace shows `CurriculumFilterBar` (only values present; hidden when no course is tagged); `CurriculumChips` appear on `SubjectCard` and the course page. Dropdowns here use `value:`, not `initialValue:`, so "clear filters" resets them.
+- **Share.** `shared/services/share_course.dart` → the system share sheet with `${Env.webAppUrl}/course/<id>`. On the course page app bar and, for teachers, on each course card — **only when `subject.isActive`**, because a draft has no public page.
+- Tests: `test/models/syria_access_test.dart`, `test/models/offline_auth_test.dart`, `test/screens/syria_access_test.dart`. `initTestHive` opens `offline_lessons` too.
+- **Verified** by the test suite and by a browser build (`flutter build web`) driven against the live backend with the smoke accounts: save → list → reader, restart with the backend unreachable (stays signed in), sign-out leaves the box empty, teacher form round trip. **Not verified on a real phone:** downloading pictures/PDFs to disk, opening a saved PDF, and the share sheet — those use `dart:io` and platform plugins the browser build cannot run.
+
 ### Tests
 
-`flutter test` runs 233 tests plus the setup-guide suites; `flutter analyze` reports no issues. Keep both clean.
+`flutter test` runs 314 tests; `flutter analyze` reports no issues. Keep both clean.
 `test/screens/intro_screen_test.dart` (16) covers the slides, the first-run flag, direction flipping and the fixed board; `test/screens/role_choice_screen_test.dart` (6) covers the fork.
 
 | Path | Covers |

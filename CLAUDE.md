@@ -231,9 +231,9 @@ node .smoke/33-lesson-upload.mjs    # live upload round-trip as a real teacher
 node .smoke/32-storage-acl.mjs      # the bucket ACL hole / 117's proof
 ```
 
-### Syria access — offline lessons, low-data, curriculum tags, share links (added 2026-12-05, web only)
+### Syria access — offline lessons, low-data, curriculum tags, share links (added 2026-12-05)
 
-Four features for students on weak or metered connections and teachers who sell through chat groups. **Web only — the Flutter app has none of them yet.**
+Four features for students on weak or metered connections and teachers who sell through chat groups. **The Android app has its own implementation of all four as of v1.6.0** (Hive + files instead of IndexedDB + Cache API) — see `ayman_academy_flutter/CLAUDE.md`. What follows is the web.
 
 - **Offline lessons.** «حفظ بلا إنترنت» in the lesson player top bar (`components/offline/LessonDataControls.tsx`) saves the lesson's blocks and approved AI summary to **IndexedDB** (`waraq-offline`) and its pictures/files to the **Cache API** (`waraq-offline-media`), via `src/lib/offlineLessons.ts`. **Videos are never saved** and their URLs are stripped from the saved copy; files over 25 MB are skipped and counted. Reader: **`/offline`** and **`/offline/lesson/:id`** (`pages/OfflineLessons.tsx`), arcade-styled.
   - **Those two routes are deliberately outside `ProtectedRoute`.** A Supabase session cannot refresh offline, so a guarded route sends an offline student to the login form. They read only what this browser saved, and `AuthContext.signOut` calls `clearOfflineLessons()`. Do not move them under `/student`.
@@ -632,7 +632,7 @@ Published so far: `v1.0.0-android` (prerelease), `v1.0.1-android`, `v1.0.2-andro
 - [x] **Setup guide «ابدأ هنا»** — student + teacher onboarding checklist on web and Android (2026-11-21); see the Architecture section.
 - [~] **Registration flow polish / onboarding** — **designed and approved 2026-10-13**, spec at `docs/superpowers/specs/2026-10-13-onboarding-design.md`, mockups at `https://claude.ai/code/artifact/9ad6ef35-f877-47ac-a287-ae603dfb6bbd`. Student: 3 screens instead of 5 (register → stage → marketplace), gender/grade move to the profile, no email dead end, no forced re-login. Teacher: **sandbox auto-approve** — builds immediately, publishing gated by `is_active` in the client and by migration 113's trigger. Android gains a teacher application screen. The notification emails this needs are **already built and applied** (106's `trg_email_applications_*`) and only need the Vault secret set. Implementation not started.
 - [x] **Lesson authoring usability** — file/image/camera upload in the lesson editor on **both** clients, paste-a-lesson → blocks, publish-readiness checklist, and the `file`/`link` student-renderer fix. See the "Lesson authoring" architecture section. **Follow-ups:** apply migration 117 (see Known Issues), add `file_picker` for PDF upload on Android, and a "translate whole lesson" action (per-block translate exists today).
-- [~] **Syria access (web)** — offline lessons, low-data mode, curriculum tags, share links (2026-12-05). Migration 119 applied and the signed-in flows tested. **Pending:** check the share card on a real deploy, Android counterparts. See the architecture section.
+- [~] **Syria access (web)** — offline lessons, low-data mode, curriculum tags, share links (2026-12-05). Migration 119 applied and the signed-in flows tested. Android counterparts shipped in v1.6.0 (not yet tried on a real phone). **Pending:** tag real courses so the filters have data. See the architecture section.
 - [ ] **General UI/UX polish** — Fix vague screens, improve navigation clarity, ensure consistent design language.
 - [ ] **Create `orders` table in Supabase** — Run the SQL migration (see below in Known Issues).
 

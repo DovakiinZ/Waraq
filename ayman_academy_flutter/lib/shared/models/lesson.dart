@@ -63,6 +63,38 @@ class Lesson {
 
   String title(String lang) => lang == 'ar' ? titleAr : (titleEn ?? titleAr);
 
+  /// The lesson row without its video link and without embedded content, for
+  /// the copy saved on the phone (see shared/services/offline_lessons.dart).
+  Lesson withoutVideo() => Lesson(
+        id: id,
+        subjectId: subjectId,
+        titleAr: titleAr,
+        titleEn: titleEn,
+        summaryAr: summaryAr,
+        sortOrder: sortOrder,
+        isPaid: isPaid,
+        isPublished: isPublished,
+        isFreePreview: isFreePreview,
+        durationMinutes: durationMinutes,
+        createdBy: createdBy,
+      );
+
+  /// The row's own columns, in the keys [Lesson.fromJson] reads.
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'subject_id': subjectId,
+        'title_ar': titleAr,
+        'title_en': titleEn,
+        'summary_ar': summaryAr,
+        'sort_order': sortOrder,
+        'is_paid': isPaid,
+        'is_published': isPublished,
+        'is_free_preview': isFreePreview,
+        'video_url': videoUrl,
+        'duration_minutes': durationMinutes,
+        'created_by': createdBy,
+      };
+
   /// Every `lessons` column this model actually parses — use this instead of
   /// `select('*')`.
   ///

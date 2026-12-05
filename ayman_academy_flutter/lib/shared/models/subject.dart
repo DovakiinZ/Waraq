@@ -17,6 +17,13 @@ class Subject {
   final double? priceAmount;
   final String? priceCurrency;
   final String? coverImageUrl;
+
+  /// Curriculum tags (migration 119). Null when the teacher set none, and
+  /// also when the row came from an RPC that does not return them.
+  final int? grade;
+  final String? subjectKey;
+  final String? textbookUnitsAr;
+  final String? textbookUnitsEn;
   final Stage? stage;
   // From RPC
   final int? totalLessons;
@@ -48,6 +55,10 @@ class Subject {
     this.priceAmount,
     this.priceCurrency,
     this.coverImageUrl,
+    this.grade,
+    this.subjectKey,
+    this.textbookUnitsAr,
+    this.textbookUnitsEn,
     this.stage,
     this.totalLessons,
     this.completedLessons,
@@ -77,6 +88,10 @@ class Subject {
     priceAmount: (json['price_amount'] as num?)?.toDouble(),
     priceCurrency: json['price_currency'] as String?,
     coverImageUrl: json['cover_image_url'] as String?,
+    grade: (json['grade'] as num?)?.toInt(),
+    subjectKey: json['subject_key'] as String?,
+    textbookUnitsAr: json['textbook_units_ar'] as String?,
+    textbookUnitsEn: json['textbook_units_en'] as String?,
     stage: json['stage'] != null && json['stage'] is Map
         ? Stage.fromJson(Map<String, dynamic>.from(json['stage'] as Map))
         : null,
@@ -93,5 +108,7 @@ class Subject {
 
   String title(String lang) => lang == 'ar' ? titleAr : (titleEn ?? titleAr);
   String description(String lang) => lang == 'ar' ? (descriptionAr ?? '') : (descriptionEn ?? descriptionAr ?? '');
+  String textbookUnits(String lang) =>
+      (lang == 'ar' ? textbookUnitsAr : ((textbookUnitsEn ?? '').isNotEmpty ? textbookUnitsEn : textbookUnitsAr)) ?? '';
   String teaser(String lang) => lang == 'ar' ? (teaserAr ?? '') : (teaserEn ?? teaserAr ?? '');
 }

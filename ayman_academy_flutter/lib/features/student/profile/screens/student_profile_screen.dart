@@ -6,6 +6,7 @@ import 'package:ayman_academy_app/core/theme/app_colors.dart';
 import 'package:ayman_academy_app/features/auth/providers/auth_provider.dart';
 import 'package:ayman_academy_app/features/student/profile/providers/profile_provider.dart';
 import 'package:ayman_academy_app/shared/providers/language_provider.dart';
+import 'package:ayman_academy_app/shared/providers/low_data_provider.dart';
 import 'package:ayman_academy_app/shared/providers/theme_provider.dart';
 import 'package:ayman_academy_app/shared/student_stages.dart';
 import 'package:ayman_academy_app/shared/widgets/avatar_widget.dart';
@@ -574,6 +575,42 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                         Switch.adaptive(
                           value: ref.watch(themeProvider) == ThemeMode.dark,
                           onChanged: (_) => ref.read(themeProvider.notifier).toggle(),
+                          activeColor: AppColors.accent,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Divider(height: 0.5, thickness: 0.5, indent: 48, color: isDark ? AppColors.borderDark : AppColors.border),
+                  // Low-data mode: pictures and video previews load on tap.
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    child: Row(
+                      children: [
+                        Icon(Icons.data_saver_on_outlined, size: 20, color: isDark ? AppColors.inkMuted : AppColors.inkSecondary),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                t('توفير البيانات', 'Low-data mode'),
+                                style: TextStyle(
+                                  fontFamily: 'IBMPlexSansArabic',
+                                  fontSize: 15,
+                                  color: isDark ? AppColors.inkDark : AppColors.ink,
+                                ),
+                              ),
+                              Text(
+                                t('الصور والفيديو تُحمَّل عند الضغط فقط', 'Pictures and videos load only when tapped'),
+                                style: const TextStyle(fontFamily: 'IBMPlexSansArabic', fontSize: 12, color: AppColors.inkMuted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch.adaptive(
+                          key: const Key('profile_low_data_switch'),
+                          value: ref.watch(lowDataProvider),
+                          onChanged: (v) => ref.read(lowDataProvider.notifier).set(v),
                           activeColor: AppColors.accent,
                         ),
                       ],

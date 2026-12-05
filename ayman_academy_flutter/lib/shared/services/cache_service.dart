@@ -10,6 +10,8 @@ class CacheService {
     await Hive.openBox('subjects_cache');
     await Hive.openBox('lessons_cache');
     await Hive.openBox('progress_cache');
+    // Lessons saved for reading offline. No TTL: they stay until removed.
+    await Hive.openBox('offline_lessons');
   }
 
   static T? get<T>(Box box, String key) {
