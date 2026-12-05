@@ -20,6 +20,8 @@ import type { Lesson, LessonBlock, LessonSection } from '@/types/database';
 const DB_NAME = 'waraq-offline';
 const STORE = 'lessons';
 export const MEDIA_CACHE = 'waraq-offline-media';
+/** Must match SHELL in public/sw.js. */
+const SHELL_CACHE = 'waraq-shell-v1';
 /** Skip any single file larger than this when saving. */
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const CHANGE_EVENT = 'waraq-offline-changed';
@@ -122,6 +124,59 @@ async function cacheMedia(urls: string[]): Promise<{ stored: string[]; skipped: 
     return { stored, skipped };
 }
 
+/**
+ * Put the app itself (index.html and every script, style and font this page
+ * has loaded) into the service worker's cache. Without this, a student who
+ * saves a lesson on their very first visit has the lesson but not the app:
+ * the service worker only starts caching files on the visit AFTER it installs.
+ */
+async function warmShell(): Promise<void> {
+    try {
+        const cache = await caches.open(SHELL_CACHE);
+        const urls = new Set<string>(['/']);
+        for (const entry of performance.getEntriesByType('resource')) {
+            const url = new URL(entry.name);
+            if (url.origin === window.location.origin && (url.pathname.startsWith('/assets/') || /\.(?:woff2?|svg|png|ico)$/i.test(url.pathname))) {
+                urls.add(url.pathname);
+            }
+        }
+        document.querySelectorAll<HTMLScriptElement | HTMLLinkElement>('script[src], link[rel="stylesheet"][href], link[rel="modulepreload"][href]').forEach((el) => {
+            const url = new URL((el as HTMLScriptElement).src || (el as HTMLLinkElement).href, window.location.origin);
+            if (url.origin === window.location.origin) urls.add(url.pathname);
+        });
+        await Promise.all([...urls].map(async (path) => {
+            if (path !== '/' && (await cache.match(path))) return;
+            const response = await fetch(path, { cache: path === '/' ? 'no-cache' : 'default' });
+            if (response.ok) await cache.put(path, response);
+        }));
+    } catch {
+        // Best effort. The lesson is still saved; the shell is cached on the next visit.
+    }
+}
+
+/**
+ * Blob URLs for a saved lesson's pictures and files, keyed by original URL.
+ * The reader swaps these in so media opens straight from this device, without
+ * depending on the service worker (a file link opens in a new tab, which the
+ * worker does not control). Call the returned `release` when done.
+ */
+export async function loadSavedMedia(urls: string[]): Promise<{ map: Map<string, string>; release: () => void }> {
+    const map = new Map<string, string>();
+    try {
+        const cache = await caches.open(MEDIA_CACHE);
+        await Promise.all(urls.map(async (url) => {
+            const hit = await cache.match(url);
+            // An opaque (no-cors) response cannot be read; the service worker serves those.
+            if (!hit || hit.type === 'opaque') return;
+            const blob = await hit.blob();
+            if (blob.size > 0) map.set(url, URL.createObjectURL(blob));
+        }));
+    } catch {
+        // Fall back to the original URLs.
+    }
+    return { map, release: () => map.forEach((blobUrl) => URL.revokeObjectURL(blobUrl)) };
+}
+
 export interface SaveOfflineInput {
     lesson: Lesson & {
         sections?: LessonSection[];
@@ -158,6 +213,7 @@ export async function saveLessonOffline({ lesson, summary }: SaveOfflineInput): 
         hasVideo: blocks.some((b) => b.type === 'video') || !!lesson.video_url || !!lesson.full_video_url,
     };
     await run('readwrite', (store) => store.put(entry));
+    await warmShell();
     announce();
     return entry;
 }

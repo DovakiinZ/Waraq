@@ -6,7 +6,7 @@
  * guarded route would send an offline student to the login form. The lessons
  * shown are only ones this browser saved, and sign-out clears them.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BookOpen, Sparkles, Trash2, WifiOff } from 'lucide-react';
 
@@ -18,6 +18,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useOnline } from '@/hooks/useOnline';
 import {
     getOfflineLesson,
+    loadSavedMedia,
     listOfflineLessons,
     onOfflineChange,
     removeOfflineLesson,
@@ -77,6 +78,12 @@ export function OfflineLessons() {
             </p>
 
             <div className="mt-6 space-y-4">
+                {online && lessons !== null && lessons.length > 0 && (
+                    <Link to="/student/subjects" className="arc-link inline-flex text-sm font-bold">
+                        {t('العودة إلى موادّي', 'Back to my courses')}
+                    </Link>
+                )}
+
                 {lessons === null && [0, 1].map((i) => <ArcadeSkeleton key={i} className="h-24" />)}
 
                 {lessons?.length === 0 && (
@@ -137,6 +144,24 @@ export function OfflineLessonReader() {
         return () => { alive = false; };
     }, [id]);
 
+    // Saved pictures and files, as blob URLs read from this device.
+    const [media, setMedia] = useState<Map<string, string>>(new Map());
+    useEffect(() => {
+        if (!entry?.mediaUrls.length) return;
+        let release = () => {};
+        let alive = true;
+        loadSavedMedia(entry.mediaUrls).then((loaded) => {
+            if (!alive) return loaded.release();
+            release = loaded.release;
+            setMedia(loaded.map);
+        });
+        return () => { alive = false; release(); };
+    }, [entry]);
+    const offlineLesson = useMemo(() => entry && ({
+        ...entry.lesson,
+        blocks: entry.lesson.blocks.map((b) => (b.url && media.has(b.url) ? { ...b, url: media.get(b.url)! } : b)),
+    }), [entry, media]);
+
     const Back = direction === 'rtl' ? ArrowRight : ArrowLeft;
 
     if (entry === undefined) {
@@ -195,7 +220,7 @@ export function OfflineLessonReader() {
 
             <div className="mt-8">
                 {hasContent ? (
-                    <LessonContentRenderer lesson={lesson} />
+                    <LessonContentRenderer lesson={offlineLesson || lesson} />
                 ) : (
                     <ArcadeEmpty>{t('لا محتوى نصّي محفوظ لهذا الدرس.', 'No saved text content for this lesson.')}</ArcadeEmpty>
                 )}

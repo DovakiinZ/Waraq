@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle, Download, Gauge, Loader2 } from 'lucide-react';
+import { Download, FolderCheck, Gauge, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
@@ -78,8 +78,8 @@ export function SaveOfflineButton({ lesson, disabled }: { lesson: SaveOfflineInp
     if (saved) {
         return (
             <Button asChild size="sm" variant="ghost" className="text-xs gap-1.5 text-green-600">
-                <Link to="/offline" title={t('دروسي المحفوظة', 'Saved lessons')}>
-                    <CheckCircle className="w-3.5 h-3.5" />
+                <Link to="/offline" title={t('محفوظ. افتح دروسي المحفوظة', 'Saved. Open saved lessons')} aria-label={t('محفوظ. افتح دروسي المحفوظة', 'Saved. Open saved lessons')}>
+                    <FolderCheck className="w-3.5 h-3.5" />
                     <span className="hidden md:inline">{t('محفوظ', 'Saved')}</span>
                 </Link>
             </Button>
@@ -94,6 +94,7 @@ export function SaveOfflineButton({ lesson, disabled }: { lesson: SaveOfflineInp
             disabled={disabled || saving}
             className="text-xs gap-1.5"
             title={t('حفظ الدرس للقراءة بلا إنترنت', 'Save this lesson to read offline')}
+            aria-label={t('حفظ الدرس للقراءة بلا إنترنت', 'Save this lesson to read offline')}
         >
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
             <span className="hidden md:inline">{t('حفظ بلا إنترنت', 'Save offline')}</span>
@@ -117,6 +118,7 @@ export function LowDataToggle() {
             aria-pressed={lowData}
             className="text-xs gap-1.5"
             title={t('وضع توفير البيانات', 'Low-data mode')}
+            aria-label={t('وضع توفير البيانات', 'Low-data mode')}
         >
             <Gauge className="w-3.5 h-3.5" />
             <span className="hidden md:inline">{t('توفير البيانات', 'Low data')}</span>

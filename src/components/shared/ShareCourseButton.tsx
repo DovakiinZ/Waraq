@@ -36,8 +36,11 @@ export function ShareCourseButton({ courseId, title, variant = 'outline', size =
 
     const label = <><Share2 className="w-4 h-4 me-2" />{t('مشاركة', 'Share')}</>;
 
-    // The native sheet lists every chat app the phone has, so it beats a fixed menu.
-    if (typeof navigator.share === 'function') {
+    // On a phone the native sheet lists every chat app installed, so it beats a
+    // fixed menu. On a desktop the system share box has no WhatsApp or Telegram,
+    // so desktops get the menu.
+    const touch = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    if (touch && typeof navigator.share === 'function') {
         return (
             <Button
                 variant={variant}

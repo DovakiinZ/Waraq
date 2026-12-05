@@ -11,8 +11,7 @@
  */
 
 import { useState, useMemo } from 'react';
-import { CURRICULUM_COLUMNS, NO_CURRICULUM_FILTER, matchesCurriculum, type CurriculumFilterState } from '@/lib/curriculum';
-import { useCurriculumColumns } from '@/hooks/useCurriculumColumns';
+import { NO_CURRICULUM_FILTER, matchesCurriculum, type CurriculumFilterState } from '@/lib/curriculum';
 import { CurriculumBadges, CurriculumFilter } from '@/components/shared/Curriculum';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -39,7 +38,6 @@ export default function PublicMarketplace() {
     const [searchQuery, setSearchQuery] = useState('');
     const [stageFilter, setStageFilter] = useState<string>('all');
     const [curriculumFilter, setCurriculumFilter] = useState<CurriculumFilterState>(NO_CURRICULUM_FILTER);
-    const hasCurriculum = useCurriculumColumns();
     const [selectedCategories, setSelectedCategories] = useState<Set<string>>(new Set());
     const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
     const [categoriesExpanded, setCategoriesExpanded] = useState(true);
@@ -56,11 +54,11 @@ export default function PublicMarketplace() {
 
     // ── Data ─────────────────────────────────────
     const { data: subjects = [], isLoading } = useQuery({
-        queryKey: ['public-marketplace', hasCurriculum],
+        queryKey: ['public-marketplace', 'v2'],
         queryFn: async () => {
             const { data: subjectsData, error } = await supabase
                 .from('subjects')
-                .select(`id, title_ar, title_en, description_ar, description_en, stage_id, teacher_id, cover_image_url, is_paid, price_amount, price_currency, sort_order, is_active, ${hasCurriculum ? CURRICULUM_COLUMNS + ', ' : ''}stage:stages(id, title_ar, title_en, slug)`)
+                .select('id, title_ar, title_en, description_ar, description_en, stage_id, teacher_id, cover_image_url, is_paid, price_amount, price_currency, sort_order, is_active, grade, subject_key, textbook_units_ar, textbook_units_en, stage:stages(id, title_ar, title_en, slug)')
                 .eq('is_active', true)
                 .order('sort_order', { ascending: true });
             if (error) throw error;
@@ -280,7 +278,7 @@ export default function PublicMarketplace() {
 
             {hasActiveFilters && (
                 <button
-                    onClick={() => { setStageFilter('all'); setSelectedCategories(new Set()); setSearchQuery(''); }}
+                    onClick={() => { setStageFilter('all'); setSelectedCategories(new Set()); setSearchQuery(''); setCurriculumFilter(NO_CURRICULUM_FILTER); }}
                     className="arc-focus flex items-center gap-1.5 text-[12px] font-bold"
                     style={{ color: A.mid }}
                 >

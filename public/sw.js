@@ -3,19 +3,33 @@
  *
  *  1. App shell: page navigations go to the network first and fall back to the
  *     last index.html, so the app still opens with no connection.
- *  2. Built assets (/assets/*, fonts, brand files): cache-first. Vite file
- *     names are content-hashed, so a cached copy is never stale.
- *  3. Saved lesson media: pictures and files the student saved live in the
- *     'waraq-offline-media' cache (written by src/lib/offlineLessons.ts) and
- *     are answered from it.
+ *  2. Built assets (/assets/*): cache-first. Vite file names are
+ *     content-hashed, so a cached copy is never stale.
+ *  3. Other same-origin static files (fonts, brand images, favicon): network
+ *     first, cache as fallback — their names are NOT hashed, so cache-first
+ *     would pin an old logo forever.
+ *  4. Saved lesson pictures on other hosts: answered from the
+ *     'waraq-offline-media' cache (written by src/lib/offlineLessons.ts).
  *
- * API calls (Supabase REST, auth, functions) are never intercepted.
+ * Nothing else is intercepted: no API calls, no cross-origin fetch(), no
+ * iframes, no non-GET requests.
  */
-const SHELL = 'waraq-shell-v1';
+const SHELL = 'waraq-shell-v1'; // must match SHELL_CACHE in src/lib/offlineLessons.ts
 const MEDIA = 'waraq-offline-media';
 
+/** index.html plus the scripts and styles it references. */
+async function precacheShell() {
+    const cache = await caches.open(SHELL);
+    const response = await fetch('/', { cache: 'no-cache' });
+    if (!response.ok) return;
+    const html = await response.clone().text();
+    await cache.put('/', response);
+    const assets = [...new Set(html.match(/\/assets\/[^"'\s)]+/g) || [])];
+    await Promise.all(assets.map((path) => cache.add(path).catch(() => {})));
+}
+
 self.addEventListener('install', (event) => {
-    event.waitUntil(caches.open(SHELL).then((cache) => cache.add('/')).catch(() => {}));
+    event.waitUntil(precacheShell().catch(() => {}));
     self.skipWaiting();
 });
 
@@ -33,16 +47,14 @@ self.addEventListener('fetch', (event) => {
     const url = new URL(request.url);
     const sameOrigin = url.origin === self.location.origin;
 
-    if (sameOrigin && url.pathname.startsWith('/api/')) return;
-
     if (request.mode === 'navigate') {
-        if (!sameOrigin) return;
+        if (!sameOrigin || url.pathname.startsWith('/api/')) return;
         event.respondWith(
             fetch(request)
                 .then((response) => {
                     if (response.ok) {
                         const copy = response.clone();
-                        caches.open(SHELL).then((cache) => cache.put('/', copy));
+                        event.waitUntil(caches.open(SHELL).then((cache) => cache.put('/', copy)));
                     }
                     return response;
                 })
@@ -52,24 +64,36 @@ self.addEventListener('fetch', (event) => {
     }
 
     if (sameOrigin) {
-        const isAsset = url.pathname.startsWith('/assets/') || /\.(?:woff2?|svg|png|jpg|jpeg|webp|ico)$/i.test(url.pathname);
-        if (!isAsset) return;
-        event.respondWith(
-            caches.open(SHELL).then((cache) =>
-                cache.match(request).then((hit) =>
-                    hit || fetch(request).then((response) => {
-                        if (response.ok) cache.put(request, response.clone());
-                        return response;
-                    }),
+        if (url.pathname.startsWith('/assets/')) {
+            event.respondWith(
+                caches.open(SHELL).then((cache) =>
+                    cache.match(url.pathname).then((hit) =>
+                        hit || fetch(request).then((response) => {
+                            if (response.ok) event.waitUntil(cache.put(url.pathname, response.clone()));
+                            return response;
+                        }),
+                    ),
                 ),
-            ),
-        );
+            );
+            return;
+        }
+        if (/\.(?:woff2?|svg|png|jpg|jpeg|webp|ico)$/i.test(url.pathname)) {
+            event.respondWith(
+                caches.open(SHELL).then((cache) =>
+                    fetch(request)
+                        .then((response) => {
+                            if (response.ok) event.waitUntil(cache.put(url.pathname, response.clone()));
+                            return response;
+                        })
+                        .catch(() => cache.match(url.pathname).then((hit) => hit || Response.error())),
+                ),
+            );
+        }
         return;
     }
 
-    // Cross-origin: only pictures and files can have been saved for offline.
-    const maybeMedia = request.destination === 'image' || request.destination === '' || request.destination === 'document';
-    if (!maybeMedia || url.pathname.includes('/rest/v1/') || url.pathname.includes('/auth/v1/') || url.pathname.includes('/functions/v1/')) return;
+    // Cross-origin: only a picture can have been saved for offline.
+    if (request.destination !== 'image') return;
     event.respondWith(
         caches.open(MEDIA).then((cache) => cache.match(request.url).then((hit) => hit || fetch(request))),
     );

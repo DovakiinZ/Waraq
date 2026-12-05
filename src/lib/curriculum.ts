@@ -63,16 +63,13 @@ export const curriculumFormFromRow = (row: CurriculumTags | null | undefined): C
     textbook_units_en: row?.textbook_units_en || '',
 });
 
-/** The columns to write. Only call when migration 119 is applied. */
+/** The columns to write. */
 export const curriculumPayload = (form: CurriculumFormValue) => ({
     grade: form.grade === '' ? null : Number(form.grade),
     subject_key: form.subject_key || null,
     textbook_units_ar: form.textbook_units_ar.trim() || null,
     textbook_units_en: form.textbook_units_en.trim() || null,
 });
-
-/** Column list to append to a `subjects` select once migration 119 is applied. */
-export const CURRICULUM_COLUMNS = 'grade, subject_key, textbook_units_ar, textbook_units_en';
 
 export interface CurriculumFilterState {
     grade: number | 'all';
