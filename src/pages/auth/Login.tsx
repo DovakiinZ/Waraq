@@ -4,10 +4,11 @@
 // Only presentation changed. The auth flow, error mapping, forgot-password
 // flow, field ids, field order and autoComplete values are all preserved.
 import { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { roleBasePath } from '@/config/nav';
+import { returnPath } from '@/lib/returnTo';
 import { ArrowRight, ArrowLeft, Eye, EyeOff, AlertCircle, CheckCircle, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { A, PIXEL_STRIP } from '@/components/arcade/theme';
@@ -17,6 +18,7 @@ export default function Login() {
     const { signIn, resetPassword, role, isAuthenticated, isBootstrapped, isLoading: authLoading } = useAuth();
     const { t, direction } = useLanguage();
     const navigate = useNavigate();
+    const location = useLocation();
 
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -33,9 +35,9 @@ export default function Login() {
     // If already authenticated and bootstrapped, redirect to the correct dashboard
     useEffect(() => {
         if (!authLoading && isBootstrapped && isAuthenticated && role) {
-            navigate(roleBasePath[role] ?? '/', { replace: true });
+            navigate(returnPath(location.state, role) ?? roleBasePath[role] ?? '/', { replace: true });
         }
-    }, [authLoading, isBootstrapped, isAuthenticated, role, navigate]);
+    }, [authLoading, isBootstrapped, isAuthenticated, role, navigate, location.state]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -363,7 +365,7 @@ export default function Login() {
 
                     <p className="mt-7 text-[14px] font-medium" style={{ color: A.inkSoft }}>
                         {t('ليس لديك حساب؟', "Don't have an account?")}{' '}
-                        <Link to="/register" className="arc-link arc-focus">
+                        <Link to="/register" state={location.state} className="arc-link arc-focus">
                             {t('إنشاء حساب طالب', 'Create a student account')}
                         </Link>
                     </p>

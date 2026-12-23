@@ -6,7 +6,8 @@
 // field order and autoComplete values are all preserved, since analytics and
 // browser autofill depend on them.
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { returnPath } from '@/lib/returnTo';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { ArrowRight, ArrowLeft, Eye, EyeOff, AlertCircle, CheckCircle, Check } from 'lucide-react';
@@ -18,6 +19,7 @@ export default function Register() {
     const { signUp, role, isAuthenticated, redirectByRole, isLoading: authLoading } = useAuth();
     const { t, direction } = useLanguage();
     const navigate = useNavigate();
+    const location = useLocation();
 
     const [fullName, setFullName] = useState('');
     const [email, setEmail] = useState('');
@@ -30,9 +32,11 @@ export default function Register() {
     // If already authenticated, redirect based on role
     useEffect(() => {
         if (!authLoading && isAuthenticated && role) {
-            redirectByRole(role);
+            const back = returnPath(location.state, role);
+            if (back) navigate(back, { replace: true });
+            else redirectByRole(role);
         }
-    }, [authLoading, isAuthenticated, role, redirectByRole]);
+    }, [authLoading, isAuthenticated, role, redirectByRole, navigate, location.state]);
 
     const validateForm = () => {
         if (fullName.trim().length < 2) {
@@ -78,7 +82,7 @@ export default function Register() {
                 // Confirmation is off, so the account is already usable. Go
                 // straight to the one question onboarding actually needs.
                 toast.success(t('تم إنشاء الحساب', 'Account created'));
-                navigate('/student/onboarding', { replace: true });
+                navigate('/student/onboarding', { replace: true, state: location.state });
                 return;
             }
 
@@ -123,7 +127,7 @@ export default function Register() {
                             )}
                         </p>
                         <div className="mt-7">
-                            <ArcadeLink to="/login" variant="solid" className="w-full">
+                            <ArcadeLink to="/login" state={location.state} variant="solid" className="w-full">
                                 {t('الذهاب لتسجيل الدخول', 'Go to sign in')}
                                 <ArrowIcon className="h-4 w-4" />
                             </ArcadeLink>
@@ -315,7 +319,7 @@ export default function Register() {
 
                     <p className="mt-7 text-[14px] font-medium" style={{ color: A.inkSoft }}>
                         {t('لديك حساب بالفعل؟', 'Already have an account?')}{' '}
-                        <Link to="/login" className="arc-link arc-focus">
+                        <Link to="/login" state={location.state} className="arc-link arc-focus">
                             {t('تسجيل الدخول', 'Log in')}
                         </Link>
                     </p>

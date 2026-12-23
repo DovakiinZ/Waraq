@@ -39,8 +39,12 @@ import { ShareCourseButton } from '@/components/shared/ShareCourseButton';
 export default function CoursePreview() {
     const { subjectId } = useParams<{ subjectId: string }>();
     const { t, language, direction } = useLanguage();
-    const { profile } = useAuth();
+    const { profile, isAuthenticated } = useAuth();
     const navigate = useNavigate();
+    // This page is also the public /course/:id page. A signed-out visitor heading
+    // to a student page goes to signup, which brings them back afterwards.
+    const gate = (path: string) =>
+        isAuthenticated ? { to: path } : { to: '/register', state: { from: { pathname: path } } };
     // The app-wide cart. This page used to keep its OWN copy in localStorage,
     // which the shared CartContext never saw — so a course added here was
     // missing from the header count, and the next cart change anywhere else
@@ -309,7 +313,7 @@ export default function CoursePreview() {
 
                         {canOpen ? (
                             <Button asChild className="w-full gap-2" size="lg">
-                                <Link to={`/student/subjects/${subjectId}`}>
+                                <Link {...gate(`/student/subjects/${subjectId}`)}>
                                     <Play className="w-4 h-4 fill-current" />
                                     {enrollmentStatus === 'enrolled'
                                         ? t('الذهاب للمادة', 'Go to Course')
@@ -324,7 +328,7 @@ export default function CoursePreview() {
                         ) : inCart ? (
                             <div className="space-y-2">
                                 <Button asChild className="w-full gap-2" size="lg">
-                                    <Link to="/student/checkout">
+                                    <Link {...gate('/student/checkout')}>
                                         <ShoppingCart className="w-4 h-4" />
                                         {t('إتمام الشراء', 'Go to Checkout')}
                                     </Link>
@@ -392,7 +396,9 @@ export default function CoursePreview() {
                                     // Always the student player: this page is student-only, and the
                                     // public /lesson page showed a "subscribers only" box beside a
                                     // free preview the student was allowed to watch.
-                                    if (isFreeLesson) navigate(`/student/lesson/${lesson.id}`);
+                                    if (!isFreeLesson) return;
+                                    const { to, state } = gate(`/student/lesson/${lesson.id}`);
+                                    navigate(to, { state });
                                 }}
                             >
                                 {/* Number / icon */}
@@ -495,7 +501,7 @@ export default function CoursePreview() {
                             </Button>
                         ) : inCart ? (
                             <Button asChild size="sm">
-                                <Link to="/student/checkout">
+                                <Link {...gate('/student/checkout')}>
                                     {t('إتمام الشراء', 'Checkout')}
                                 </Link>
                             </Button>

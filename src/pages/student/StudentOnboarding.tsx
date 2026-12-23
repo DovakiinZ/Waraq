@@ -7,7 +7,8 @@
 // logo, rounded corners and a hard-coded dir="rtl" that ignored the language
 // setting.
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { returnPath } from '@/lib/returnTo';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/lib/supabase';
@@ -20,6 +21,7 @@ export default function StudentOnboarding() {
     const { profile, refreshProfile } = useAuth();
     const { t, direction } = useLanguage();
     const navigate = useNavigate();
+    const location = useLocation();
 
     const [stage, setStage] = useState<StageKey | null>(null);
     const [saving, setSaving] = useState(false);
@@ -64,7 +66,7 @@ export default function StudentOnboarding() {
             }
 
             await refreshProfile();
-            navigate('/student/start', { replace: true });
+            navigate(returnPath(location.state, 'student') ?? '/student/start', { replace: true });
         } catch (err) {
             console.error('Onboarding save error:', err);
             // Inline and persistent, not a toast: the student cannot leave this

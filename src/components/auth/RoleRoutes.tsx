@@ -93,7 +93,7 @@ function ProtectedRouteInner({
     // redirect them to /student/onboarding.
     // We skip this check when rendering the onboarding page itself.
     if (!allowOnboarding && role === 'student' && profile && !(profile as any).student_stage) {
-        return <Navigate to="/student/onboarding" replace />;
+        return <Navigate to="/student/onboarding" state={{ from: location }} replace />;
     }
 
     return <>{children}</>;
