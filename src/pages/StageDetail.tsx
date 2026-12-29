@@ -37,15 +37,15 @@ const StageDetail = () => {
   const seoStage = ({
     kindergarten: ['رياض الأطفال والتمهيدي', 'Kindergarten'],
     primary: ['المرحلة الابتدائية', 'Primary school'],
-    middle: ['المرحلة المتوسطة (الإعدادية)', 'Middle school'],
+    middle: ['المرحلة الإعدادية (المتوسطة)', 'Middle school'],
     high: ['المرحلة الثانوية', 'Secondary school'],
   } as Record<string, [string, string]>)[stage?.slug]
     ?? [stage?.title_ar || 'المرحلة الدراسية', stage?.title_en || 'School stage'];
   useSeo({
     title: t(seoStage[0], seoStage[1]),
     description: t(
-      `مواد ودروس ${seoStage[0]} أونلاين لطلاب سوريا والسعودية على ورق أكاديمي.`,
-      `${seoStage[1]} subjects and online lessons for students in Syria and Saudi Arabia on Waraq Academy.`,
+      `مواد ودروس ${seoStage[0]} أونلاين لطلاب سوريا على ورق أكاديمي.`,
+      `${seoStage[1]} subjects and online lessons for students in Syria on Waraq Academy.`,
     ),
     path: `/stages/${stage?.slug || stageId}`,
     noindex: !stageLoading && !stage,

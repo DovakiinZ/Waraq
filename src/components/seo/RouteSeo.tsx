@@ -8,15 +8,15 @@ type Copy = [string, string, string, string];
 const HOME: Copy = [
     '',
     '',
-    'ورق أكاديمي: دروس مدرسية أونلاين لطلاب سوريا والسعودية، للمرحلة الابتدائية والمتوسطة (الإعدادية) والثانوية، يقدّمها معلّمون مع اختبارات وشهادات.',
-    'Waraq Academy: online school lessons for students in Syria and Saudi Arabia, primary, middle and secondary, taught by teachers, with quizzes and certificates.',
+    'ورق أكاديمي: دروس مدرسية أونلاين لطلاب سوريا، للمرحلة الابتدائية والإعدادية (المتوسطة) والثانوية، يقدّمها معلّمون مع اختبارات وشهادات.',
+    'Waraq Academy: online school lessons for students in Syria, primary, middle and secondary, taught by teachers, with quizzes and certificates.',
 ];
 
 const COURSES: Copy = [
     'دورات المواد المدرسية أونلاين',
     'Online school courses',
-    'تصفّح دورات الرياضيات والعلوم واللغات وغيرها لطلاب المدارس في سوريا والسعودية، حسب المرحلة والصف، مع دروس وتمارين واختبارات.',
-    'Browse math, science, language and other school courses for students in Syria and Saudi Arabia, by stage and grade.',
+    'تصفّح دورات الرياضيات والعلوم واللغات وغيرها لطلاب المدارس في سوريا، حسب المرحلة والصف، مع دروس وتمارين واختبارات.',
+    'Browse math, science, language and other school courses for students in Syria, by stage and grade.',
 ];
 
 /** Indexable pages with fixed copy. Key = path, value = [copy, canonical path]. */
@@ -27,20 +27,20 @@ const PAGES: Record<string, [Copy, string?]> = {
     '/stages': [[
         'المراحل الدراسية: ابتدائي ومتوسط وثانوي',
         'School stages: primary, middle and secondary',
-        'اختر مرحلتك: الابتدائية أو المتوسطة (الإعدادية) أو الثانوية، وتعلّم أونلاين من سوريا أو السعودية.',
-        'Choose your stage, primary, middle or secondary, and study online from Syria or Saudi Arabia.',
+        'اختر مرحلتك: الابتدائية أو الإعدادية (المتوسطة) أو الثانوية، وتعلّم أونلاين من سوريا.',
+        'Choose your stage, primary, middle or secondary, and study online from Syria.',
     ]],
     '/teachers': [[
         'المعلّمون',
         'Teachers',
-        'تعرّف على معلّمي ورق أكاديمي ودوراتهم في المواد المدرسية لطلاب سوريا والسعودية.',
-        'Meet the Waraq Academy teachers and their school courses for students in Syria and Saudi Arabia.',
+        'تعرّف على معلّمي ورق أكاديمي ودوراتهم في المواد المدرسية لطلاب سوريا.',
+        'Meet the Waraq Academy teachers and their school courses for students in Syria.',
     ]],
     '/apply/teacher': [[
         'علّم معنا أونلاين',
         'Teach online with us',
-        'هل أنت معلّم في سوريا أو السعودية؟ أنشئ دورتك المدرسية وقدّمها أونلاين على ورق أكاديمي.',
-        'Are you a teacher in Syria or Saudi Arabia? Build your school course and teach online on Waraq Academy.',
+        'هل أنت معلّم في سوريا؟ أنشئ دورتك المدرسية وقدّمها أونلاين على ورق أكاديمي.',
+        'Are you a teacher in Syria? Build your school course and teach online on Waraq Academy.',
     ]],
     '/register': [['إنشاء حساب طالب', 'Create a student account', 'أنشئ حسابك في ورق أكاديمي وابدأ دروس مرحلتك الدراسية.', 'Create your Waraq Academy account and start the lessons for your stage.']],
     '/download': [['تطبيق أندرويد', 'Android app', 'حمّل تطبيق ورق أكاديمي لأندرويد، مع حفظ الدروس للمتابعة بلا إنترنت.', 'Download the Waraq Academy Android app and save lessons to study offline.']],

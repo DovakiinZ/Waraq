@@ -3,10 +3,8 @@
  * setting these after mount is enough for search; chat-app crawlers do not, and
  * get index.html (or api/course-preview.ts for a course).
  *
- * The audience is Syria and Saudi Arabia on one Arabic URL per page. There are
- * no separate country pages, so there is deliberately no hreflang: descriptions
- * name both countries and use both countries' words for the school stages
- * (متوسط / إعدادي).
+ * The audience is Syria first, on one Arabic URL per page (so no hreflang).
+ * Descriptions use Syrian words for the school stages (إعدادي).
  *
  * Pure DOM code, no React.
  */
