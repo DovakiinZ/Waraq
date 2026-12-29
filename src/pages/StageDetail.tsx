@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useStage, useSubjects } from '@/hooks/useQueryHooks';
 import Layout from '@/components/layout/Layout';
+import { useSeo } from '@/hooks/useSeo';
 import {
   Calculator, BookOpen, Beaker, Globe, Palette, Music,
   ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Loader2,
@@ -31,6 +32,24 @@ const StageDetail = () => {
   };
 
   const isLoading = stageLoading || subjectsLoading;
+
+  // Stage names as each country says them; the database titles carry only one.
+  const seoStage = ({
+    kindergarten: ['رياض الأطفال والتمهيدي', 'Kindergarten'],
+    primary: ['المرحلة الابتدائية', 'Primary school'],
+    middle: ['المرحلة المتوسطة (الإعدادية)', 'Middle school'],
+    high: ['المرحلة الثانوية', 'Secondary school'],
+  } as Record<string, [string, string]>)[stage?.slug]
+    ?? [stage?.title_ar || 'المرحلة الدراسية', stage?.title_en || 'School stage'];
+  useSeo({
+    title: t(seoStage[0], seoStage[1]),
+    description: t(
+      `مواد ودروس ${seoStage[0]} أونلاين لطلاب سوريا والسعودية على ورق أكاديمي.`,
+      `${seoStage[1]} subjects and online lessons for students in Syria and Saudi Arabia on Waraq Academy.`,
+    ),
+    path: `/stages/${stage?.slug || stageId}`,
+    noindex: !stageLoading && !stage,
+  });
 
   if (!isLoading && !stage) {
     return (

@@ -21,6 +21,7 @@ import LessonPage from "./pages/LessonPage";
 import Plans from "./pages/Plans";
 import Download from "./pages/Download";
 import { OfflineLessons, OfflineLessonReader } from "./pages/OfflineLessons";
+import { RouteSeo } from "./components/seo/RouteSeo";
 import { OfflineBanner } from "./components/offline/OfflineBanner";
 import Guide from "./pages/Guide";
 import Account from "./pages/Account";
@@ -134,6 +135,7 @@ const App = () => (
                 <Toaster />
                 <Sonner />
                 <OfflineBanner />
+                <RouteSeo />
                 <Routes>
                   {/* Public routes */}
                   {/* Production landing: the arcade green+white design,

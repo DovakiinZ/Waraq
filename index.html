@@ -4,9 +4,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ورق أكاديمي | Waraq Academy</title>
+  <title>ورق أكاديمي | دروس مدرسية أونلاين في سوريا والسعودية</title>
   <meta name="description"
-    content="ورق أكاديمي — دروس مصوّرة لطلاب المراحل الدراسية. ورقة بعد ورقة.. نكبر." />
+    content="ورق أكاديمي: دروس مدرسية أونلاين لطلاب سوريا والسعودية، للمرحلة الابتدائية والمتوسطة (الإعدادية) والثانوية، يقدّمها معلّمون مع اختبارات وشهادات." />
   <meta name="author" content="Waraq Academy" />
   <meta name="theme-color" content="#0B3B2C" />
 
@@ -17,17 +17,50 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
 
-  <!-- Open Graph -->
-  <meta property="og:title" content="ورق أكاديمي | Waraq Academy" />
-  <meta property="og:description" content="دروس مصوّرة لطلاب المراحل الدراسية. ورقة بعد ورقة.. نكبر." />
+  <!-- Open Graph. Per-page values are set by src/lib/seo.ts; these are what
+       crawlers that do not run JavaScript see, so image URLs are absolute.
+       No canonical here: this file is served for every route. -->
+  <meta property="og:title" content="ورق أكاديمي | دروس مدرسية أونلاين في سوريا والسعودية" />
+  <meta property="og:description" content="دروس مدرسية أونلاين لطلاب سوريا والسعودية. ورقة بعد ورقة.. نكبر." />
   <meta property="og:type" content="website" />
-  <meta property="og:image" content="/brand/apple-touch-icon.png" />
+  <meta property="og:site_name" content="ورق أكاديمي" />
+  <meta property="og:locale" content="ar_SY" />
+  <meta property="og:locale:alternate" content="ar_SA" />
+  <meta property="og:image" content="https://www.waraq.academy/brand/og-course.png" />
 
   <!-- Twitter -->
-  <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="ورق أكاديمي | Waraq Academy" />
-  <meta name="twitter:description" content="دروس مصوّرة لطلاب المراحل الدراسية. ورقة بعد ورقة.. نكبر." />
-  <meta name="twitter:image" content="/brand/apple-touch-icon.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="ورق أكاديمي | دروس مدرسية أونلاين في سوريا والسعودية" />
+  <meta name="twitter:description" content="دروس مدرسية أونلاين لطلاب سوريا والسعودية. ورقة بعد ورقة.. نكبر." />
+  <meta name="twitter:image" content="https://www.waraq.academy/brand/og-course.png" />
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "EducationalOrganization",
+          "@id": "https://www.waraq.academy/#organization",
+          "name": "ورق أكاديمي",
+          "alternateName": ["Waraq Academy", "ورق"],
+          "url": "https://www.waraq.academy/",
+          "logo": "https://www.waraq.academy/brand/apple-touch-icon.png",
+          "areaServed": [
+            { "@type": "Country", "name": "SY" },
+            { "@type": "Country", "name": "SA" }
+          ]
+        },
+        {
+          "@type": "WebSite",
+          "name": "ورق أكاديمي",
+          "alternateName": "Waraq Academy",
+          "url": "https://www.waraq.academy/",
+          "inLanguage": "ar",
+          "publisher": { "@id": "https://www.waraq.academy/#organization" }
+        }
+      ]
+    }
+  </script>
 </head>
 
 <body>

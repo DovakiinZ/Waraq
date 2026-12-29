@@ -7,6 +7,7 @@ import {
     Facebook, Twitter, Linkedin, Instagram, Globe
 } from 'lucide-react';
 import Layout from '@/components/layout/Layout';
+import { useSeo } from '@/hooks/useSeo';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -17,6 +18,17 @@ export default function TeacherProfilePublic() {
     const { data: showcase, isLoading, error } = useTeacherShowcaseData(id);
 
     const ChevronIcon = direction === 'rtl' ? ChevronLeft : ChevronRight;
+
+    const teacherName: string = showcase?.profile?.full_name || '';
+    useSeo({
+        title: teacherName || t('المعلّم', 'Teacher'),
+        description: t(
+            `دورات ${teacherName} المدرسية أونلاين لطلاب سوريا والسعودية على ورق أكاديمي.`,
+            `Online school courses by ${teacherName} for students in Syria and Saudi Arabia on Waraq Academy.`,
+        ),
+        path: `/t/${id}`,
+        noindex: !isLoading && !teacherName,
+    });
 
     if (isLoading) {
         return (

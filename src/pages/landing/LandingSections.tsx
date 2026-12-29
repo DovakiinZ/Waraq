@@ -120,8 +120,8 @@ export default function LandingSections() {
               style={{ color: C.inkSoft }}
             >
               {t(
-                'اختر مرحلتك، أكمل الدروس، واجمع شهاداتك مادة بعد مادة.',
-                'Choose your stage, finish the lessons, and collect certificates subject by subject.',
+                'دروس مدرسية أونلاين لطلاب سوريا والسعودية. اختر مرحلتك، أكمل الدروس، واجمع شهاداتك مادة بعد مادة.',
+                'Online school lessons for students in Syria and Saudi Arabia. Choose your stage, finish the lessons, and collect certificates subject by subject.',
               )}
             </p>
 

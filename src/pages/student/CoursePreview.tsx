@@ -5,7 +5,9 @@
  */
 
 import { useMemo } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useSeo } from '@/hooks/useSeo';
+import { SITE_URL } from '@/lib/seo';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -196,6 +198,32 @@ export default function CoursePreview() {
         () => (course?.lessons || []).filter((l: any) => l.is_free_preview || !l.is_paid),
         [course?.lessons],
     );
+
+    // Search tags for the public /course/:id page only; RouteSeo covers /student.
+    const { pathname } = useLocation();
+    const seoName = course ? t(course.title_ar, course.title_en || course.title_ar).trim() : '';
+    const seoStage = course?.stage ? t(course.stage.title_ar, course.stage.title_en || course.stage.title_ar) : '';
+    const seoText = course ? t(course.description_ar || '', course.description_en || course.description_ar || '') : '';
+    const seoDescription = seoText || t(
+        `دورة ${seoName} ${seoStage} أونلاين لطلاب سوريا والسعودية على ورق أكاديمي.`,
+        `${seoName} ${seoStage}: an online course for students in Syria and Saudi Arabia on Waraq Academy.`,
+    );
+    useSeo(pathname.startsWith('/student') ? null : {
+        title: seoName ? [seoName, seoStage].filter(Boolean).join(' - ') : t('دورة', 'Course'),
+        description: seoDescription,
+        path: `/course/${subjectId}`,
+        noindex: !isLoading && !course,
+        image: course?.cover_image_url,
+        jsonLd: course ? {
+            '@context': 'https://schema.org',
+            '@type': 'Course',
+            name: seoName,
+            description: seoDescription,
+            url: `${SITE_URL}/course/${subjectId}`,
+            inLanguage: 'ar',
+            provider: { '@type': 'EducationalOrganization', name: 'Waraq Academy', sameAs: SITE_URL },
+        } : null,
+    });
 
     if (isLoading) {
         return (
