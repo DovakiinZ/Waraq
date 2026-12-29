@@ -21,11 +21,13 @@
  * | teacher_applications | INSERT                      | applicant + super_admins|
  * | teacher_applications | status → approved / rejected| applicant               |
  * | teacher_invites      | INSERT                      | invitee (with link)     |
+ * | orders               | INSERT, paid, rejected      | super_admins (instant)  |
+ * | daily_digest         | pg_cron, migration 122      | super_admins (summary)  |
  *
  * ── Auth ────────────────────────────────────────────────────────────────────
  * Deployed with --no-verify-jwt. Every request must carry
- * `x-webhook-secret: <NOTIFY_WEBHOOK_SECRET>`; the trigger reads the same value
- * from Vault (`notify_webhook_secret`). Recipients are always looked up here
+ * `x-webhook-secret`, matching `notify_webhook_secret` in Vault; the database
+ * does the comparison (migration 123). Recipients are always looked up here
  * with the service role, never taken from the payload, so a forged payload
  * cannot aim email at an arbitrary address.
  *
@@ -42,10 +44,10 @@ import {
   sendEmail,
   SITE_URL,
 } from "../_shared/email.ts";
+import { digestLines } from "../_shared/digest.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const WEBHOOK_SECRET = Deno.env.get("NOTIFY_WEBHOOK_SECRET") ?? "";
 
 const db = createClient(SUPABASE_URL, SERVICE_ROLE, {
   auth: { persistSession: false },
@@ -66,11 +68,11 @@ interface Person {
   role: string;
 }
 
-function timingSafeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
+async function authorised(secret: string): Promise<boolean> {
+  if (!secret) return false;
+  const { data, error } = await db.rpc("notify_secret_matches", { p_secret: secret });
+  if (error) console.error("secret check failed", error.message);
+  return data === true;
 }
 
 async function person(id: string | null | undefined): Promise<Person | null> {
@@ -107,13 +109,49 @@ function mail(to: string, content: EmailContent, key: string): OutgoingEmail {
   };
 }
 
+async function adminEmails(): Promise<string[]> {
+  const { data, error } = await db.from("profiles").select("email").eq("role", "super_admin");
+  if (error) throw error;
+  return (data ?? []).map((a: Row) => a.email).filter(Boolean);
+}
+
+/** The instant copy of an order event for every super admin. */
+async function orderForAdmins(p: Payload, titleAr: string, titleEn: string): Promise<OutgoingEmail[]> {
+  const o = p.record!;
+  const changed = p.type === "UPDATE" && p.old_record?.status !== o.status;
+  const event = p.type === "INSERT" && o.status === "pending_payment"
+    ? { id: "new", ar: "طلب شراء جديد", en: "New order" }
+    : changed && o.status === "paid"
+    ? { id: "paid", ar: "تم تأكيد دفعة", en: "Payment confirmed" }
+    : changed && o.status === "rejected"
+    ? { id: "rejected", ar: "تم رفض طلب شراء", en: "Order rejected" }
+    : null;
+  if (!event) return [];
+  const amount = money(o.amount, o.currency);
+  return (await adminEmails()).map((to) => mail(to, {
+    tag: "order_admin",
+    subject: `${event.ar}: ${titleAr} · ${event.en}: ${titleEn}`,
+    url: `${SITE_URL}/admin/orders`,
+    ar: { heading: event.ar, body: [`الطالب: ${o.student_full_name}`, `المادة: ${titleAr}`, `المبلغ: ${amount}`], cta: "فتح الطلبات" },
+    en: { heading: event.en, body: [`Student: ${o.student_full_name}`, `Course: ${titleEn}`, `Amount: ${amount}`], cta: "Open orders" },
+  }, `order-admin-${event.id}-${o.id}-${to}`));
+}
+
 // ── Handlers ─────────────────────────────────────────────────────────────────
 
 async function onOrder(p: Payload): Promise<OutgoingEmail[]> {
-  const o = p.record!;
-  const s = await subject(o.subject_id);
+  const s = await subject(p.record!.subject_id);
   const titleAr = s?.title_ar ?? "";
   const titleEn = s?.title_en || titleAr;
+  const [people, admins] = await Promise.all([
+    orderForPeople(p, titleAr, titleEn),
+    orderForAdmins(p, titleAr, titleEn),
+  ]);
+  return [...people, ...admins];
+}
+
+async function orderForPeople(p: Payload, titleAr: string, titleEn: string): Promise<OutgoingEmail[]> {
+  const o = p.record!;
 
   if (p.type === "INSERT" && o.status === "pending_payment") {
     const teacher = await person(o.teacher_id);
@@ -378,6 +416,52 @@ async function onInvite(p: Payload): Promise<OutgoingEmail[]> {
   }, `invite-${i.id}`)];
 }
 
+/** Last 24 hours, to super admins. A failed query fails the run: never report a false zero. */
+async function onDigest(): Promise<OutgoingEmail[]> {
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const head = (table: string) => db.from(table).select("*", { count: "exact", head: true });
+  const fresh = (table: string, column = "created_at") => head(table).gte(column, since);
+  const count = async (query: PromiseLike<{ count: number | null; error: unknown }>) => {
+    const { count, error } = await query;
+    if (error) throw error;
+    return count ?? 0;
+  };
+
+  const { data: paid, error } = await db.from("orders").select("amount, currency").eq("status", "paid").gte("paid_at", since);
+  if (error) throw error;
+
+  const [students, teachers, applications, courses, lessons, orders, rejected, ratings, comments, certificates, pendingOrders, pendingApplications] =
+    await Promise.all([
+      count(fresh("profiles").eq("role", "student")),
+      count(fresh("profiles").eq("role", "teacher")),
+      count(fresh("teacher_applications")),
+      count(fresh("subjects")),
+      count(fresh("lessons")),
+      count(fresh("orders")),
+      count(fresh("orders", "updated_at").eq("status", "rejected")),
+      count(fresh("ratings")),
+      count(fresh("lesson_comments")),
+      count(fresh("certificates", "issued_at").eq("status", "issued")),
+      count(head("orders").eq("status", "pending_payment")),
+      count(head("teacher_applications").eq("status", "pending")),
+    ]);
+
+  const lines = digestLines({
+    students, teachers, applications, courses, lessons, orders, paid: paid ?? [],
+    rejected, ratings, comments, certificates, pendingOrders, pendingApplications,
+  });
+  if (!lines) return [];
+
+  const day = new Date().toISOString().slice(0, 10);
+  return (await adminEmails()).map((to) => mail(to, {
+    tag: "daily_digest",
+    subject: `ملخص اليوم ${day} · Daily summary`,
+    url: `${SITE_URL}/admin`,
+    ar: { heading: "ملخص آخر 24 ساعة", body: lines.ar, cta: "لوحة التحكم" },
+    en: { heading: "The last 24 hours", body: lines.en, cta: "Open dashboard" },
+  }, `digest-${day}-${to}`));
+}
+
 const HANDLERS: Record<string, (p: Payload) => Promise<OutgoingEmail[]>> = {
   orders: onOrder,
   announcements: onAnnouncement,
@@ -385,12 +469,13 @@ const HANDLERS: Record<string, (p: Payload) => Promise<OutgoingEmail[]>> = {
   certificates: onCertificate,
   teacher_applications: onApplication,
   teacher_invites: onInvite,
+  daily_digest: onDigest,
 };
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
   const given = req.headers.get("x-webhook-secret") ?? "";
-  if (!WEBHOOK_SECRET || !timingSafeEqual(given, WEBHOOK_SECRET)) {
+  if (!(await authorised(given))) {
     return new Response("Unauthorized", { status: 401 });
   }
 
