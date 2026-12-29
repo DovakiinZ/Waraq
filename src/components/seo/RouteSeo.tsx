@@ -8,15 +8,15 @@ type Copy = [string, string, string, string];
 const HOME: Copy = [
     '',
     '',
-    'ورق أكاديمي: دروس مدرسية أونلاين لطلاب سوريا، للمرحلة الابتدائية والإعدادية (المتوسطة) والثانوية، يقدّمها معلّمون مع اختبارات وشهادات.',
-    'Waraq Academy: online school lessons for students in Syria, primary, middle and secondary, taught by teachers, with quizzes and certificates.',
+    'ورق أكاديمي: دروس المنهاج السوري أونلاين لطلاب سوريا، للمرحلة الابتدائية والإعدادية (المتوسطة) والثانوية، يقدّمها معلّمون مع اختبارات وشهادات.',
+    'Waraq Academy: online Syrian curriculum lessons for students in Syria, primary, middle and secondary, taught by teachers, with quizzes and certificates.',
 ];
 
 const COURSES: Copy = [
-    'دورات المواد المدرسية أونلاين',
-    'Online school courses',
-    'تصفّح دورات الرياضيات والعلوم واللغات وغيرها لطلاب المدارس في سوريا، حسب المرحلة والصف، مع دروس وتمارين واختبارات.',
-    'Browse math, science, language and other school courses for students in Syria, by stage and grade.',
+    'دورات المنهاج السوري أونلاين',
+    'Syrian curriculum courses online',
+    'تصفّح دورات الرياضيات والعلوم واللغات وغيرها وفق المنهاج السوري لطلاب المدارس في سوريا، حسب المرحلة والصف، مع دروس وتمارين واختبارات.',
+    'Browse math, science, language and other Syrian curriculum courses for students in Syria, by stage and grade.',
 ];
 
 /** Indexable pages with fixed copy. Key = path, value = [copy, canonical path]. */

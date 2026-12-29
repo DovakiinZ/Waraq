@@ -205,8 +205,8 @@ export default function CoursePreview() {
     const seoStage = course?.stage ? t(course.stage.title_ar, course.stage.title_en || course.stage.title_ar) : '';
     const seoText = course ? t(course.description_ar || '', course.description_en || course.description_ar || '') : '';
     const seoDescription = seoText || t(
-        `دورة ${seoName} ${seoStage} أونلاين لطلاب سوريا على ورق أكاديمي.`,
-        `${seoName} ${seoStage}: an online course for students in Syria on Waraq Academy.`,
+        `دورة ${seoName} ${seoStage} وفق المنهاج السوري، أونلاين لطلاب سوريا على ورق أكاديمي.`,
+        `${seoName} ${seoStage}: an online Syrian curriculum course for students in Syria on Waraq Academy.`,
     );
     useSeo(pathname.startsWith('/student') ? null : {
         title: seoName ? [seoName, seoStage].filter(Boolean).join(' - ') : t('دورة', 'Course'),

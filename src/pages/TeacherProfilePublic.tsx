@@ -23,8 +23,8 @@ export default function TeacherProfilePublic() {
     useSeo({
         title: teacherName || t('المعلّم', 'Teacher'),
         description: t(
-            `دورات ${teacherName} المدرسية أونلاين لطلاب سوريا على ورق أكاديمي.`,
-            `Online school courses by ${teacherName} for students in Syria on Waraq Academy.`,
+            `دورات ${teacherName} وفق المنهاج السوري، أونلاين لطلاب سوريا على ورق أكاديمي.`,
+            `Online Syrian curriculum courses by ${teacherName} for students in Syria on Waraq Academy.`,
         ),
         path: `/t/${id}`,
         noindex: !isLoading && !teacherName,

@@ -44,8 +44,8 @@ const StageDetail = () => {
   useSeo({
     title: t(seoStage[0], seoStage[1]),
     description: t(
-      `مواد ودروس ${seoStage[0]} أونلاين لطلاب سوريا على ورق أكاديمي.`,
-      `${seoStage[1]} subjects and online lessons for students in Syria on Waraq Academy.`,
+      `مواد ودروس ${seoStage[0]} وفق المنهاج السوري، أونلاين لطلاب سوريا على ورق أكاديمي.`,
+      `${seoStage[1]} Syrian curriculum subjects and online lessons for students in Syria on Waraq Academy.`,
     ),
     path: `/stages/${stage?.slug || stageId}`,
     noindex: !stageLoading && !stage,
