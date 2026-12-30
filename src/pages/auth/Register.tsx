@@ -126,6 +126,15 @@ export default function Register() {
                                 'Check your email to confirm your account, then sign in.',
                             )}
                         </p>
+                        <p
+                            className="mx-auto mt-3 max-w-[38ch] text-[13px] font-medium leading-relaxed"
+                            style={{ color: A.inkSoft }}
+                        >
+                            {t(
+                                'لم تجد الرسالة؟ تحقق من مجلد البريد غير الهام (Junk)، ثم حدّدها على أنها ليست بريداً غير هام.',
+                                'Can\'t find it? Check your junk or spam folder, then mark it as Not junk.',
+                            )}
+                        </p>
                         <div className="mt-7">
                             <ArcadeLink to="/login" state={location.state} variant="solid" className="w-full">
                                 {t('الذهاب لتسجيل الدخول', 'Go to sign in')}
