@@ -442,3 +442,34 @@
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
+/* Home page: words rise into place one after another. */
+.arc-word {
+  display: inline-block;
+  animation: arc-word-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes arc-word-in {
+  from { opacity: 0; transform: translateY(0.45em); }
+  to { opacity: 1; transform: none; }
+}
+/* Home page: a soft accent light follows a mouse across a card. */
+.arc-spot { position: relative; }
+.arc-spot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(
+    240px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    color-mix(in srgb, var(--arc-accent) 24%, transparent),
+    transparent 70%
+  );
+}
+@media (hover: hover) and (pointer: fine) {
+  .arc-spot:hover::after { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arc-word { animation: none; }
+  .arc-spot::after { transition: none; }
+}

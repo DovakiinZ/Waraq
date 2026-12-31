@@ -18,6 +18,8 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useLandingData } from './useLandingData';
 import { formatBytes, useAndroidRelease } from '@/hooks/useAndroidRelease';
 import { Reveal } from './useReveal';
+import { Words } from './effects';
+import { trackSpot } from './spot';
 import { ArrowLeft, ArrowRight, Award, Check, Download, Gamepad2, Languages, Smartphone, BookOpen } from 'lucide-react';
 import { A, hard, PIXEL_STRIP } from '@/components/arcade/theme';
 import heroImage from '@/assets/hero-library.jpg';
@@ -104,12 +106,18 @@ export default function LandingSections() {
               {t('تعلّم على مستويات', 'Learn in levels')}
             </span>
 
-            <h1 className="mt-6 text-[42px] font-black leading-[1.05] tracking-tight sm:text-[58px] lg:text-[72px]">
-              {t('ارفع مستواك', 'Level up in every')}
+            <h1
+              className={`mt-6 text-[42px] font-black tracking-tight sm:text-[58px] lg:text-[72px] ${
+                // Arabic letters hang lower than Latin ones, so they need more room
+                // above the green box.
+                language === 'ar' ? 'leading-[1.45]' : 'leading-[1.2]'
+              }`}
+            >
+              <Words text={t('ارفع مستواك', 'Level up in every')} />
               <br />
               <span
-                className="inline-block px-2"
-                style={{ background: C.accent, color: C.onAccent }}
+                className="arc-word px-2"
+                style={{ background: C.accent, color: C.onAccent, animationDelay: '420ms' }}
               >
                 {t('في كل مادة', 'school subject')}
               </span>
@@ -155,11 +163,12 @@ export default function LandingSections() {
                 as counts. */}
             {!loading && stages.length > 0 && (
               <div
-                className="absolute -bottom-4 start-2 flex items-center gap-2 border-2 px-3 py-2"
+                className="arc-word absolute -bottom-4 start-2 !flex items-center gap-2 border-2 px-3 py-2"
                 style={{
                   background: C.surface,
                   borderColor: C.line,
                   boxShadow: hard(3),
+                  animationDelay: '600ms',
                 }}
               >
                 <span className="font-mono text-[20px] font-black" style={{ color: C.mid }}>
@@ -214,7 +223,8 @@ export default function LandingSections() {
               <Reveal key={s.id} delay={i * 70}>
                 <Link
                   to={`/stages/${s.slug || s.id}`}
-                  className="arc-focus arc-press group flex h-full flex-col justify-between border-2 p-6"
+                  onPointerMove={trackSpot}
+                  className="arc-spot arc-focus arc-press group flex h-full flex-col justify-between border-2 p-6"
                   style={{
                     background: i === 0 ? C.level : C.surface,
                     // The lead tile is filled with the accent, so its text has
@@ -297,7 +307,8 @@ export default function LandingSections() {
                 >
                   <Link
                     to={`/course/${s.id}`}
-                    className="arc-focus arc-press group flex h-full flex-col justify-between border-2 p-6 lg:p-7"
+                    onPointerMove={trackSpot}
+                    className="arc-spot arc-focus arc-press group flex h-full flex-col justify-between border-2 p-6 lg:p-7"
                     style={{
                       background: i === 0 ? C.accent : C.surface,
                       color: i === 0 ? C.onAccent : C.ink,
@@ -472,7 +483,8 @@ export default function LandingSections() {
               <Reveal key={teacher.id} delay={i * 70}>
                 <Link
                   to={`/t/${teacher.id}`}
-                  className="arc-focus arc-press group flex h-full items-center gap-4 border-2 p-4"
+                  onPointerMove={trackSpot}
+                  className="arc-spot arc-focus arc-press group flex h-full items-center gap-4 border-2 p-4"
                   style={{ background: C.surface, borderColor: C.line }}
                 >
                   {teacher.avatar_url ? (
